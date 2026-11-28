@@ -1,9 +1,9 @@
 CREATE TABLE colors (
-	color_id BIGSERIAL NOT NULL, 
-	color_name VARCHAR NOT NULL, 
-	hex_value VARCHAR, 
+	highlight_color_id BIGSERIAL NOT NULL, 
+	name VARCHAR NOT NULL, 
+	hex_code VARCHAR, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
-	PRIMARY KEY (color_id)
+	PRIMARY KEY (highlight_color_id)
 );
 
 CREATE TABLE groups (
@@ -119,7 +119,7 @@ CREATE TABLE events (
 	updated_at TIMESTAMP WITH TIME ZONE, 
 	PRIMARY KEY (event_id), 
 	FOREIGN KEY(schedule_id) REFERENCES schedules (schedule_id), 
-	FOREIGN KEY(color_id) REFERENCES colors (color_id), 
+	FOREIGN KEY(color_id) REFERENCES colors (highlight_color_id), 
 	FOREIGN KEY(created_by) REFERENCES users (user_id)
 );
 

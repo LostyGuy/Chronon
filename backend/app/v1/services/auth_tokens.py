@@ -16,7 +16,7 @@ ACCESS_LIFESPAN = timedelta(minutes=15)
 SECRET_KEY = get_environmental_variables("SECRET_KEY")
 ALGORITHM = get_environmental_variables("ALGORITHM")
 
-def create_refresh_token(user_id:int, device_name:str, ip_address: str, db_session) -> str | None:
+def create_refresh_token(user_id:int, device_name:str | None, ip_address: str, db_session) -> str | None:
     
     raw_token: str = secrets.token_urlsafe(64)
     token_hash: str = hash_string(raw_token)

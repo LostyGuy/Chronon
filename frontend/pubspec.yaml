@@ -9,9 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   http: ^1.6.0
   web: ^1.0.0
   flutter_svg: ^2.2.0
+  firebase_core: ^5.2.0
 
 dev_dependencies:
   flutter_test:

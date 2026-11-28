@@ -6,12 +6,12 @@ from backend.security.v1.hashing import hash_string
 from sqlalchemy import select, update
 
 
-def user_login(email:str, password:str, device_name: str, ip_address: str, db_session) -> dict[str | None, str | None]:
+def user_login(email:str, password:str, device_name: str | None, ip_address: str, db_session) -> dict[str | None, str | None]:
     """
     Authenticates a user by email and hashed password, and creates a login session on successful verification.
     
     Returns:
-    	(access_token, refresh_token) if the email and hashed_password match a user in the database, (None, None) otherwise
+    	(access_token, refresh_token) if the email and hashed_password match a user in the database, otherwise (None, None) 
     """
     
     is_entry_present = db_session.query(
@@ -50,16 +50,17 @@ def user_login(email:str, password:str, device_name: str, ip_address: str, db_se
         }
     
     
-def user_log_out(db_session, raw_token: str | None = None) -> bool:
+def user_log_out(db_session, raw_refresh_token: str | None = None) -> bool:
     ''' '''
 
-    if not raw_token:
+    if not raw_refresh_token:
         return False
+    
     #----If token is in DB----
     stmt = select(
             models.RefreshToken
             ).where(
-                models.RefreshToken.token_hash == hash_string(raw_token)
+                models.RefreshToken.token_hash == hash_string(raw_refresh_token)
             )
         
     result = db_session.scalars(stmt).one_or_none()

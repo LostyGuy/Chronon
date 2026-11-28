@@ -1,5 +1,6 @@
 from .users import User
-from .schedules import Schedule, Event
+from .schedules import Schedule
+from .events import Event
 from .groups import Group, GroupMember
 from .notifications import Notification, Invite
 from .auth import Role
