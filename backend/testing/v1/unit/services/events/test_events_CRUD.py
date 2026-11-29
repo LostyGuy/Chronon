@@ -1,10 +1,8 @@
 import pytest
-from sqlalchemy import select, insert
 import datetime as dt
 
-import backend.connection.v1.models as models
 import backend.app.v1.services.events_CRUD as v1
-from backend.logging import log_error
+
 
 
 def test_event_creation(db_session):
@@ -38,12 +36,31 @@ def test_read_event(db_session):
     assert type(event_data.start_at) is dt.datetime
     assert type(event_data.end_at) is dt.datetime
 
-@pytest.mark.skip
+
 def test_update_event(db_session):
     
-    raise
+    is_success: bool = v1.update_event(
+        event_id= 1,
+        schedule_id= 1,
+        title= "Updated Event",
+        description= None,
+        start_at= dt.datetime(year= 2026, month= 11, day= 2, hour= 10, minute= 30),
+        end_at= dt.datetime(year= 2026, month= 11, day= 2, hour= 11, minute= 30),
+        color_id= 2,
+        is_repeating= None,
+        repeat_pattern= None,
+        db_session= db_session,
+    )
+    
+    assert is_success is True
 
-@pytest.mark.skip
+
 def test_delete_event(db_session):
     
-    raise
+    is_success = v1.delete_event(
+        event_id= 1,
+        schedule_id= 1,
+        db_session= db_session
+    )
+    
+    assert is_success is True
