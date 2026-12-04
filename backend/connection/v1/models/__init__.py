@@ -2,7 +2,8 @@ from .users import User
 from .schedules import Schedule
 from .events import Event
 from .groups import Group, GroupMember
-from .notifications import Notification, Invite
+from .notifications import Notification
+from.invites import Invite
 from .auth import Role
 from .colors import Color
 from .refresh_tokens import RefreshToken

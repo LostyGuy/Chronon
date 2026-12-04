@@ -7,7 +7,7 @@ import backend.app.v1.services as services
 import backend.connection.v1.models as models
 from backend.testing.v1.conftest import MIXED_USERS
 from backend.logging import log_error
-from backend.app.v1.services.auth_tokens import create_refresh_token
+from backend.app.v1.services.auth.auth_tokens import create_refresh_token
 from backend.security.v1.hashing import hash_string
 
 

@@ -6,7 +6,7 @@ from datetime import timedelta
 import jwt
 
 import backend.connection.v1.models as models
-import backend.app.v1.services.auth_tokens as token
+import backend.app.v1.services.auth.auth_tokens as token
 from backend.security.v1.hashing import hash_string
 from backend.logging import log_error
 from backend.testing.v1.conftest import EXISTING_USERS
