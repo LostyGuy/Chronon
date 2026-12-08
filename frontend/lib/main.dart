@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:chronon/firebase_options.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
-// ---- Setting The Browser Version ----
-import 'package:chronon/v0/main.dart' as active_version;
+import 'package:chronon/v1/main.dart';
+import 'package:chronon/v1/Shared/config/chronon_config.dart';
 
-
-void main() async {
+/// Single entry point for every Chronon surface.
+///
+/// The same build is deployed to www., collab. and app.chronon.com.pl; the
+/// host name decides which site is shown (see [ChrononSite.resolve]).
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  active_version.main();
+
+  // Clean URLs (/updates instead of /#/updates). Needs the SPA rewrite in
+  // vercel.json. No-op on Android and iOS.
+  usePathUrlStrategy();
+
+  runApp(ChrononApp(site: ChrononSite.resolve()));
 }

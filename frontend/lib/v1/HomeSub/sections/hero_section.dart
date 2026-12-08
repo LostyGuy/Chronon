@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+import 'package:chronon/v1/Shared/config/chronon_config.dart';
+import 'package:chronon/v1/Shared/navigation/chronon_links.dart';
+import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
+import 'package:chronon/v1/Shared/theme/chronon_tokens.dart';
+import 'package:chronon/v1/Shared/theme/chronon_typography.dart';
+import 'package:chronon/v1/Shared/widgets/chronon_button.dart';
+import 'package:chronon/v1/Shared/widgets/chronon_section.dart';
+import 'package:chronon/v1/Shared/widgets/chronon_table.dart';
+
+/// Headline, the two calls to action, and a preview of the feed the product
+/// is really about: schedule changes, newest first.
+class HeroSection extends StatelessWidget {
+  const HeroSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = ChrononBreakpoints.isNarrow(context);
+
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'One timetable. Always the current one.',
+          style: ChrononTypography.displayFor(context),
+        ),
+        const SizedBox(height: ChrononSpacing.lg),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Text(
+            'Chronon replaces the PDF, the spreadsheet and the group-chat '
+            'corrections with a single schedule kept up to date by your class '
+            'representative. Everyone else just opens it.',
+            style: ChrononTypography.body.copyWith(fontSize: 18),
+          ),
+        ),
+        const SizedBox(height: ChrononSpacing.lg + ChrononSpacing.sm),
+        Wrap(
+          spacing: ChrononSpacing.md,
+          runSpacing: ChrononSpacing.md,
+          children: [
+            ChrononButton(
+              label: 'Open Chronon',
+              icon: Icons.login_rounded,
+              onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
+            ),
+            ChrononButton(
+              label: 'Collaborate with us',
+              variant: ChrononButtonVariant.secondary,
+              onPressed: () => ChrononLinks.open(ChrononConfig.collabUrl),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    return ChrononSection(
+      verticalPadding:
+          narrow ? ChrononSpacing.xl : ChrononSpacing.xxl + ChrononSpacing.lg,
+      child: narrow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                copy,
+                const SizedBox(height: ChrononSpacing.xl),
+                const _UpdatesPreview(),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(flex: 5, child: copy),
+                const SizedBox(width: ChrononSpacing.xxl),
+                const Expanded(flex: 6, child: _UpdatesPreview()),
+              ],
+            ),
+    );
+  }
+}
+
+/// A static sample of the app's Updates tab, drawn with the same
+/// [ChrononTable] the app uses.
+class _UpdatesPreview extends StatelessWidget {
+  const _UpdatesPreview();
+
+  static const TextStyle _muted = TextStyle(color: ChrononColors.textMuted);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Text('Updates', style: ChrononTypography.title),
+            const SizedBox(width: ChrononSpacing.sm + 2),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: ChrononColors.cyanSoft,
+                borderRadius: BorderRadius.circular(ChrononRadius.pill),
+                border: Border.all(color: ChrononColors.cyanLine),
+              ),
+              child: Text(
+                'Sample data',
+                style: ChrononTypography.caption.copyWith(
+                  color: ChrononColors.cyanBright,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: ChrononSpacing.md - 4),
+        ChrononTable(
+          columns: const [
+            ChrononTableColumn(label: 'When', flex: 3),
+            ChrononTableColumn(label: 'Update', flex: 8),
+            ChrononTableColumn(label: 'Group', flex: 2, hideOnCompact: true),
+          ],
+          rows: const [
+            [
+              Text('Today, 08:12', style: _muted),
+              Text('Mathematical Analysis moves to room 112 (was 204)'),
+              Text('CS-2', style: _muted),
+            ],
+            [
+              Text('Yesterday, 17:40', style: _muted),
+              Text('Friday’s physics lab is cancelled'),
+              Text('CS-2', style: _muted),
+            ],
+            [
+              Text('Mon, 09:05', style: _muted),
+              Text('Programming lecture starts at 10:15 instead of 9:45'),
+              Text('CS-1', style: _muted),
+            ],
+            [
+              Text('Mon, 07:30', style: _muted),
+              Text('Seminar swapped with Thursday’s, same room'),
+              Text('CS-1', style: _muted),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
