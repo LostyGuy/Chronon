@@ -31,7 +31,8 @@ class Invite(Base):
     )
     max_uses = Column(
         BigInteger,
-        nullable= True
+        nullable= True,
+        default= None
     )
     current_uses = Column(
         BigInteger,

@@ -33,17 +33,3 @@ def test_create_group(db_session):
 def test_remove_group():
     raise NotImplementedError
 
-#!
-@pytest.mark.skip
-def test_join_group():
-    raise NotImplementedError
-
-#!
-@pytest.mark.skip
-def test_leave_group():
-    raise NotImplementedError
-
-#!
-@pytest.mark.skip
-def test_remove_user_from_group():
-    raise NotImplementedError
