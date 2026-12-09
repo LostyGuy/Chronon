@@ -13,12 +13,17 @@ enum ChrononSite {
 
   /// Force a site at build time:
   /// `flutter run -d chrome --dart-define=CHRONON_SITE=collab`
+  ///
+  /// Don't use this while testing links between the sites: the forced site
+  /// would stay the same after a link opens another host.
   static const String _forced = String.fromEnvironment('CHRONON_SITE');
 
   /// Decides which site to show.
   ///
   /// Order: build-time override, then (debug web only) `?site=` query
   /// parameter, then the host name. Android and iOS always get [app].
+  /// `app.localhost`, `collab.localhost` and `www.localhost` resolve like the
+  /// real subdomains, which is what makes local testing of the links work.
   static ChrononSite resolve({Uri? uri}) {
     final forced = _byName(_forced);
     if (forced != null) return forced;
@@ -50,16 +55,44 @@ class ChrononConfig {
   ChrononConfig._();
 
   // ── Sites ────────────────────────────────────────────────────────────────
-  static const String wwwUrl = 'https://www.chronon.com.pl';
-  static const String collabUrl = 'https://collab.chronon.com.pl';
-  static const String appUrl = 'https://app.chronon.com.pl';
+  static const String _productionWww = 'https://www.chronon.com.pl';
+  static const String _productionCollab = 'https://collab.chronon.com.pl';
+  static const String _productionApp = 'https://app.chronon.com.pl';
   static const String repoUrl = 'https://github.com/LostyGuy/Chronon';
 
-  static String urlFor(ChrononSite site) => switch (site) {
-        ChrononSite.www => wwwUrl,
-        ChrononSite.collab => collabUrl,
-        ChrononSite.app => appUrl,
-      };
+  /// These resolve per environment (see [urlFor]), so every link in the UI
+  /// stays on localhost during local development.
+  static String get wwwUrl => urlFor(ChrononSite.www);
+  static String get collabUrl => urlFor(ChrononSite.collab);
+  static String get appUrl => urlFor(ChrononSite.app);
+
+  /// Where [site] lives.
+  ///
+  /// Release builds: the production domains.
+  /// Debug builds served from `localhost` or `*.localhost`: the same port on
+  /// `www.localhost`, `collab.localhost` or `app.localhost`. Chrome and
+  /// Firefox resolve those names to your own machine, so no setup is needed.
+  static String urlFor(ChrononSite site) {
+    if (_isLocalDevelopment) {
+      final current = Uri.base;
+      return Uri(
+        scheme: current.scheme,
+        host: '${site.name}.localhost',
+        port: current.hasPort ? current.port : null,
+      ).toString();
+    }
+    return switch (site) {
+      ChrononSite.www => _productionWww,
+      ChrononSite.collab => _productionCollab,
+      ChrononSite.app => _productionApp,
+    };
+  }
+
+  static bool get _isLocalDevelopment {
+    if (!kDebugMode || !kIsWeb) return false;
+    final host = Uri.base.host.toLowerCase();
+    return host == 'localhost' || host.endsWith('.localhost');
+  }
 
   static String titleFor(ChrononSite site) => switch (site) {
         ChrononSite.www => 'Chronon - one live timetable for your group',

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from backend.app.v1.routers import auth_invites, auth_login, groups, notifications, schedules, users, entrollment, events
+from backend.app.v1.routers import auth_invites, auth_login, groups, notifications, schedules, users, entrollment, events, statistics
 
 
 router = APIRouter(prefix="/api/v1")
@@ -25,3 +25,6 @@ router.include_router(notifications.router, prefix="/notifications")
 
 #* ----ENTROLLMENT----
 router.include_router(entrollment.router, prefix="/entrollment")
+
+#* ----STATISTICS----
+router.include_router(statistics.router, prefix="/statistics")

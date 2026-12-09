@@ -8,6 +8,7 @@ import 'package:chronon/v1/Shared/theme/chronon_typography.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_button.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_section.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_table.dart';
+import 'package:chronon/v1/Shared/utils/testers_count.dart';
 
 /// Headline, the two calls to action, and a preview of the feed the product
 /// is really about: schedule changes, newest first.
@@ -50,6 +51,7 @@ class HeroSection extends StatelessWidget {
               variant: ChrononButtonVariant.secondary,
               onPressed: () => ChrononLinks.open(ChrononConfig.collabUrl),
             ),
+            const _RegisteredTestersButton(),
           ],
         ),
       ],
@@ -143,6 +145,52 @@ class _UpdatesPreview extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _RegisteredTestersButton extends StatefulWidget {
+  const _RegisteredTestersButton();
+
+  @override
+  State<_RegisteredTestersButton> createState() =>
+      _RegisteredTestersButtonState();
+}
+
+class _RegisteredTestersButtonState extends State<_RegisteredTestersButton> {
+  int? _count;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCount();
+  }
+
+  Future<void> _loadCount() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final count = await fetchRegisteredCount();
+      if (mounted) setState(() => _count = count);
+    } catch (_) {
+      // Keep fallback label if the request fails.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _count == null
+        ? 'Registered Testers'
+        : 'Registered Testers: $_count';
+
+    return ChrononButton(
+      label: label,
+      variant: ChrononButtonVariant.secondary,
+      loading: _loading,
+      onPressed: _loadCount,
     );
   }
 }
