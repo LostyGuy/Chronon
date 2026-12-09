@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'package:chronon/v1/Shared/config/api_config.dart';
+
 Future<int> fetchRegisteredCount() async {
   final uri = Uri.parse('https://chronon-backend.vercel.app/api/v1/statistics/testers_count');
   final response = await http.get(uri);

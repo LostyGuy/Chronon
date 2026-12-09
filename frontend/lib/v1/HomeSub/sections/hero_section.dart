@@ -9,6 +9,7 @@ import 'package:chronon/v1/Shared/widgets/chronon_button.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_section.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_table.dart';
 import 'package:chronon/v1/Shared/utils/testers_count.dart';
+import 'package:chronon/v1/HomeSub/sections/tester_enrollment_dialog.dart';
 
 /// Headline, the two calls to action, and a preview of the feed the product
 /// is really about: schedule changes, newest first.
@@ -42,24 +43,31 @@ class HeroSection extends StatelessWidget {
           runSpacing: ChrononSpacing.md,
           children: [
             ChrononButton(
-              label: 'Open Chronon',
-              icon: Icons.login_rounded,
-              onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
+              label: 'Join tester program',
+              icon: Icons.how_to_reg_rounded,
+              variant: ChrononButtonVariant.primary,
+              onPressed: () => showTesterEnrollmentDialog(context),
             ),
+            // ChrononButton(
+            //   label: 'Open Chronon',
+            //   icon: Icons.login_rounded,
+            //   onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
+            // ),
+            const _RegisteredTestersButton(),
             ChrononButton(
               label: 'Collaborate with us',
               variant: ChrononButtonVariant.secondary,
               onPressed: () => ChrononLinks.open(ChrononConfig.collabUrl),
             ),
-            const _RegisteredTestersButton(),
           ],
         ),
       ],
     );
 
     return ChrononSection(
-      verticalPadding:
-          narrow ? ChrononSpacing.xl : ChrononSpacing.xxl + ChrononSpacing.lg,
+      verticalPadding: narrow
+          ? ChrononSpacing.xl
+          : ChrononSpacing.xxl + ChrononSpacing.lg,
       child: narrow
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
