@@ -70,10 +70,12 @@ enabled = true
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 #sql_paths = ["./seed.sql"]
 sql_paths = [
+    "./seed/colors.sql",
     "./seed/roles.sql",
     "./seed/groups.sql",
     "./seed/users.sql",
     "./seed/schedules.sql",
+    "./seed/events.sql",
 ]
 
 [db.network_restrictions]

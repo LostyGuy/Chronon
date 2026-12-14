@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "998759813161",
+    "project_id": "chronon-a996e",
+    "storage_bucket": "chronon-a996e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:998759813161:android:ad2c64b74d04ac3db58c38",
+        "android_client_info": {
+          "package_name": "com.example.uni_schedule"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbNwc17rmdwmvZ0QKFTpHugb2quRXVIS8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

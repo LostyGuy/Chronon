@@ -1,9 +1,19 @@
-// Entry point for the Flutter application.
-// Change this import to switch the active frontend version.
-import 'package:chronon/v0/main.dart' as active_version;
-// To run the previous version instead:
-// import 'package:chronon/v0/main.dart' as active_version;
+import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
-void main() {
-  active_version.main();
+import 'package:chronon/v1/main.dart';
+import 'package:chronon/v1/Shared/config/chronon_config.dart';
+
+/// Single entry point for every Chronon surface.
+///
+/// The same build is deployed to www., collab. and app.chronon.com.pl; the
+/// host name decides which site is shown (see [ChrononSite.resolve]).
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Clean URLs (/updates instead of /#/updates). Needs the SPA rewrite in
+  // vercel.json. No-op on Android and iOS.
+  usePathUrlStrategy();
+
+  runApp(ChrononApp(site: ChrononSite.resolve()));
 }

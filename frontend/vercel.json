@@ -3,6 +3,10 @@
     {
       "source": "/public/downloads/:path*",
       "destination": "https://dwbdqjjsolopvqehzhta.supabase.co/storage/v1/object/public/Public/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }

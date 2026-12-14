@@ -1,6 +1,8 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+import os
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, RedirectResponse, HTMLResponse, FileResponse
 from fastapi import FastAPI, HTTPException
@@ -15,11 +17,22 @@ from backend.app.v1.error_handling import capture_errors
 
 app = FastAPI()
 
+allow_origin_regex = (
+    r"http://((www|app|collab)\.)?(localhost|127\.0\.0\.1)(:\d+)?"
+    if os.getenv("ALLOW_LOCALHOST_CORS") == "true"
+    else None
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://www.chronon.com.pl"],
-    allow_methods=["POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_origins=[
+        "https://www.chronon.com.pl",
+        "https://app.chronon.com.pl",
+        "https://collab.chronon.com.pl"
+    ],
+    allow_origin_regex=allow_origin_regex,
+    allow_methods=["POST", "OPTIONS", "GET"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(router)
