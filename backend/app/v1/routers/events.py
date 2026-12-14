@@ -1,0 +1,134 @@
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from backend.connection.v1.connection import get_db
+from backend.app.v1.schemas.events import EventCreationSchema, EventDetailsSchema, EventUpdateSchema
+from backend.app.v1.services import add_event, read_event, update_event, delete_event
+
+router = APIRouter()
+
+@router.post("/create", response_class= JSONResponse)
+async def create_event(event_details: EventCreationSchema, db_session: Session = Depends(get_db)) -> JSONResponse:
+    
+    new_event = add_event(
+        schedule_id= event_details.schedule_id,
+        title= event_details.title,
+        description= event_details.description,
+        start_at= event_details.start_at,
+        end_at= event_details.end_at,
+        color_id= event_details.color_id,
+        is_repeating= event_details.is_repeating,
+        repeat_pattern= event_details.repeat_pattern,
+        created_by= event_details.created_by,
+        db_session= db_session
+    )
+    
+    if new_event is True:
+        return JSONResponse(
+            content= {
+                "details": "Event Created Successfully"
+            },
+            status_code= 201
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "details": "Event Creation Failed"
+            },
+            status_code= 400
+        )
+        
+@router.get("/read", response_class= JSONResponse)
+async def read_event_data(event_details: EventDetailsSchema , db_session: Session = Depends(get_db)) -> JSONResponse:
+    
+    event_data = read_event(
+        schedule_id= event_details.schedule_id,
+        event_id= event_details.event_id,
+        db_session= db_session,
+    )
+    
+    if event_data is not None:
+        return JSONResponse(
+            content= {
+                "event_data": {
+                    "title": event_data.title,
+                    "description": event_data.description,
+                    "start_at": event_data.start_at.isoformat(),
+                    "end_at": event_data.end_at.isoformat(),
+                    "color_id": event_data.color_id,
+                    "is_repeating": event_data.is_repeating,
+                    "repeat_pattern": event_data.repeat_pattern,
+                    "created_by": event_data.created_by
+                },
+                "status": "Success"
+            },
+            status_code= 200
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "event_data": {},
+                "status": "Failure"
+            },
+            status_code= 404
+        )
+        
+@router.patch("/update", response_class= JSONResponse)
+async def update_event_data(event_details: EventUpdateSchema, db_session: Session = Depends(get_db)) -> JSONResponse:
+    
+    is_success = update_event(
+        event_id= event_details.event_id,
+        schedule_id= event_details.schedule_id,
+        title= event_details.title,
+        description= event_details.description,
+        start_at= event_details.start_at,
+        end_at= event_details.end_at,
+        color_id= event_details.color_id,
+        is_repeating= event_details.is_repeating,
+        repeat_pattern= event_details.repeat_pattern,
+        db_session= db_session
+    )
+    
+    if is_success is True:
+        return JSONResponse(
+            content= {
+                "details": "Event Update Successfull",
+                "status": "Success"
+            },
+            status_code= 201
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "details": "Event Update Failed",
+                "status": "Failure"
+            },
+            status_code= 400
+        )
+
+@router.post("/delete", response_class= JSONResponse)
+async def delete_event_data(event_details: EventDetailsSchema, db_session: Session = Depends(get_db)) -> JSONResponse:
+    
+    event_data = delete_event(
+        event_id= event_details.event_id,
+        schedule_id= event_details.schedule_id,
+        db_session= db_session
+    )
+    
+    if event_data is True:
+        return JSONResponse(
+            content= {
+                "details": "Event Deleted Successfully",
+                "status": "Success"
+            },
+            status_code= 400
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "details": "Event Deletion Failed",
+                "status": "Failure"
+            },
+            status_code= 404
+        )
