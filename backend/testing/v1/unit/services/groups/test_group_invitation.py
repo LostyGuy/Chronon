@@ -62,7 +62,7 @@ def test_generate_invite_code_wrong_group_id(db_session: Session):
 
     assert result is False
     
-def test_generate_invite_code_invite_code_exists(db_session: Session, monkeypatch: pytest.MonkeyPatch):
+def test_generate_invite_code_that_exists(db_session: Session, monkeypatch: pytest.MonkeyPatch):
     
     monkeypatch.setattr(
         secrets,

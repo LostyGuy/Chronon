@@ -4,7 +4,6 @@ import pytest
 
 import backend.app.v1.services as services
 import backend.connection.v1.models as models
-from backend.testing.v1.conftest import users_data, roles_data
 from backend.security.v1.hashing import hash_string
 from backend.logging import log_error
 

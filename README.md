@@ -41,28 +41,28 @@
         <tr>
             <td>1.</td>
             <td>Planning the structure, database models and steps of development ✅</td>
-            <td>Functional Design + Connection with Backend</td>
+            <td>Functional Design + Connection with Backend ✅</td>
             <td><50 group of people are given up to 6 months of time to for testing purposes</td>
             <td>In Progress</td>
         </tr>
         <tr>
             <td>2.</td>
             <td>RBAC, Personal Data Security, User Account CRUD ✅</td>
-            <td>Dynamic Schedule and responsive display</td>
+            <td>Dynamic Schedule and responsive display ✅</td>
             <td>Collecting bug reports, feature ideas etc.</td>
             <td>In Progress</td>
         </tr>
         <tr>
             <td>3.</td>
-            <td>Operations on Schedule and Event Processing<br> <b>🔴 (CURRENT)</b></td>
-            <td>Final Design</td>
+            <td>Operations on Schedule and Event Processing ✅</td>
+            <td>Final Design ✅</td>
             <td>Final Polishes and Hot Fixes + E2E Tests</td>
             <td>In Progress</td>
         </tr>
         <tr>
             <td>4.</td>
-            <td>Setting endpoints and schemes that restrics what data comes in and out of a request</td>
-            <td>Integration Tests + Security of Inputs</td>
+            <td>Setting endpoints and schemes that restrics what data comes in and out of a request ✅</td>
+            <td>Integration Tests + Security of Inputs<br> <b>🔴 (CURRENT)</b></td>
             <td>Public release of Alpha on Google play and Social Media Announcement</td>
             <td>In Progress</td>
         </tr>
@@ -87,7 +87,7 @@
 
 <div align='center' class='testing'>
     <h2>Automated Tests? - YES, come this way</h2>
-    <p>While writing this paragraph there is <b>16</b> valid test. Since the introduction of scalability schema all services are versioned one of them is testing module. Estimated number of `v1` test is <b>39</b>.</p>
+    <p>While writing this paragraph there is <b>22</b> valid test. Since the introduction of scalability schema all services are versioned one of them is testing module. Estimated number of `v1` test is <b>47</b>.</p>
 </div>
 
 <hr>

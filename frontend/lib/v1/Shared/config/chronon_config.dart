@@ -110,7 +110,9 @@ class ChrononConfig {
   /// `flutter build web --dart-define=CHRONON_API_BASE=https://<your-api>`
   static const String apiBaseUrl = String.fromEnvironment(
     'CHRONON_API_BASE',
-    defaultValue: 'http://localhost:8000',
+    defaultValue: kDebugMode
+        ? 'http://127.0.0.1:8000'
+        : 'https://chronon-backend.vercel.app',
   );
   static const String apiPrefix = '/api/v1';
 }

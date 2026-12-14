@@ -3,6 +3,6 @@
 ## Priority is Web App
 
 - Schedule CRUD [-]
-- Event CRUD []
+- Event CRUD [-]
+- Invitation CRUD [-]
 - Joining other groups []
-- Notifications [] (Optional at start)

@@ -1,5 +1,4 @@
 from .auth.auth_login import user_login, user_log_out
-from .auth.auth_invites import *
 from .events_CRUD import *
 from .groups.group_CRUD import *
 from .notifications import *

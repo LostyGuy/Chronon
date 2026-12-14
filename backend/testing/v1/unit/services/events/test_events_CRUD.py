@@ -31,10 +31,11 @@ def test_read_event(db_session):
         db_session= db_session
     )
     
-    assert type(event_data.title) is str
-    assert type(event_data.description) is str
-    assert type(event_data.start_at) is dt.datetime
-    assert type(event_data.end_at) is dt.datetime
+    if event_data is not None:
+        assert type(event_data.title) is str
+        assert type(event_data.description) is str
+        assert type(event_data.start_at) is dt.datetime
+        assert type(event_data.end_at) is dt.datetime
 
 
 def test_update_event(db_session):

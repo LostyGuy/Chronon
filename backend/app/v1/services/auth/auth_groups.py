@@ -1,10 +1,10 @@
-from sqlalchemy import select, update, func, or_
+from sqlalchemy import select, update, func, or_, Update
 from sqlalchemy.orm import Session
 
 import backend.connection.v1.models as models
 
 
-def join_group_via_invite_code(user_id: int, invite_code: str, db_session: Session) -> bool | tuple[bool, str]:
+def join_group_via_invite_code(user_id: int, invite_code: str, db_session: Session) -> tuple[bool, str]:
     
     TIMESTAMP = func.now()
     
@@ -69,7 +69,7 @@ def join_group_via_invite_code(user_id: int, invite_code: str, db_session: Sessi
     
     db_session.add(join_entry)
     db_session.commit()
-    return True
+    return (True, "Success")
         
 
 def leave_group(user_id: int, group_id: int, db_session: Session):
