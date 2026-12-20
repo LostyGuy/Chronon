@@ -30,10 +30,10 @@ def log_error(*message) -> None:
     
 def log_sql_handler_error(title: str, original_message, sql_statement, sql_parameters, request: Request) -> None:
     log.info(20*'-')
-    log.info(f"{title} Error at {request.method} {request.url.path} \n")
-    log.info(f"-> Details:      {original_message}\n")
-    log.info(f"-> Statement:    {sql_statement}\n")
-    log.info(f"-> Parameters:   {sql_parameters}\n")
+    # log.info(f"{title} Error at {request.method} {request.url.path} \n")
+    # log.info(f"-> Details:      {original_message}\n")
+    # log.info(f"-> Statement:    {sql_statement}\n")
+    # log.info(f"-> Parameters:   {sql_parameters}\n")
     log.info(20*'-')
     
 current_function = inspect.currentframe().f_code.co_name

@@ -38,4 +38,4 @@ class RegisterForm(BaseModel):
             max_length= 255
         )
     ]
-    policy_agreement: bool = True
+    policy_agreement: bool

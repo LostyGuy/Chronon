@@ -1,9 +1,9 @@
 import backend.connection.v1.models as models
 from backend.logging import current_function, log_error
 from backend.timestamps import current_time
-from backend.security.v1.hashing import hash_string
+from backend.security.v1.hashing import hash_password
 
-def user_register(name: str, surname: str, username: str, email: str, password: str, db_session, policy_agreement: bool = False, role_id: int = 1) -> bool:
+def user_register(name: str, surname: str, username: str, email: str, password: str, db_session, policy_agreement: bool = False) -> bool:
     """
     Registers a new user in the database if the policy agreement is accepted.
     
@@ -16,8 +16,8 @@ def user_register(name: str, surname: str, username: str, email: str, password: 
             name = name,
             surname = surname,
             email = email,
-            hashed_password = hash_string(password),
-            role_id = role_id,
+            hashed_password = hash_password(password),
+            role_id = 2,
             policy_agreement = policy_agreement,
         )
         db_session.add(new_user)

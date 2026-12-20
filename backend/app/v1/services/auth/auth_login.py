@@ -1,9 +1,11 @@
 import os
 
+import argon2
+from sqlalchemy import select, update
+
 import backend.connection.v1.models as models
 import backend.app.v1.services.auth.auth_tokens as auth_tokens
-from backend.security.v1.hashing import hash_string
-from sqlalchemy import select, update
+from backend.security.v1.hashing import hash_password, verify_password
 
 
 def user_login(email:str, password:str, device_name: str | None, ip_address: str, db_session) -> dict[str | None, str | None]:
@@ -15,13 +17,15 @@ def user_login(email:str, password:str, device_name: str | None, ip_address: str
     """
     
     is_entry_present = db_session.query(
-        models.User.user_id
+        models.User.user_id,
+        models.User.hashed_password
     ).filter(
         models.User.email == email,
-        models.User.hashed_password == hash_string(password)
     ).first()
 
-    if is_entry_present is not None and is_entry_present[0]:
+    result = verify_password(is_entry_present[1], password)
+    
+    if (is_entry_present is not None and is_entry_present[0]) or result is False:
 
         raw_refresh_token = auth_tokens.create_refresh_token(
             user_id = is_entry_present[0],

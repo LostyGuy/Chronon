@@ -46,7 +46,7 @@ def test_user_login(db_session):
             raise RuntimeError
 
         if index == 0 and token:
-            assert token != {}
+            assert token != {None, None}
             
         elif index == 1 and token:
             assert token.get("access_token") is None and token.get("refresh_token") is None

@@ -41,29 +41,29 @@ class EventDetailsSchema(BaseModel):
 class EventUpdateSchema(BaseModel):
     event_id: PositiveInt
     schedule_id: PositiveInt
-    title: Annotated[
+    title: Optional[Annotated[
         str,
         StringConstraints(
             min_length= 1,
             max_length= 255,
             
         )
-    ]
-    description: Annotated[
+    ]]
+    description: Optional[Annotated[
         str,
         StringConstraints(
             min_length= 1,
             max_length= 255
         )
-    ]
-    start_at: dt.datetime
-    end_at: dt.datetime
-    color_id: PositiveInt
-    is_repeating: bool
-    repeat_pattern: Annotated[
+    ]]
+    start_at: Optional[dt.datetime]
+    end_at: Optional[dt.datetime]
+    color_id: Optional[PositiveInt]
+    is_repeating: Optional[bool]
+    repeat_pattern: Optional[Annotated[
         str,
         StringConstraints(
             min_length= 1,
             max_length= 255
         )
-    ]
+    ]]

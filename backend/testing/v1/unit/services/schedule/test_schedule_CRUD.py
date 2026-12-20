@@ -9,48 +9,47 @@ from backend.logging import log_error
 
 def test_create_schedule(db_session):
 
-    for index, user_email in enumerate(MIXED_USERS, start= 1):
-        try:
-            user_id = db_session.execute(
+    for index, details in enumerate(MIXED_USERS, start= 1):
+        user_id = db_session.execute(
+            select(
+                models.User.user_id
+            ).where(
+                models.User.email == details["user_email"]
+            )
+        ).scalar_one_or_none()
+        
+        assert user_id is not None
+        
+        new_schedule: dict[str, str | int] = {
+            "name" : f"Test_Schedule_of_{user_id}",
+            "description" : "Some desc",
+            "created_by" : user_id
+        }
+
+        if result := v1.create_schedule(
+            name= str(new_schedule['name']), 
+            description= str(new_schedule['description']), 
+            created_by= int(new_schedule['created_by']),
+            db_session= db_session,
+            ):
+
+            newly_created_schedule = db_session.execute(
                 select(
-                    models.User.user_id
+                    models.Schedule.name,
+                    models.Schedule.description,
+                    models.Schedule.group_id,
                 ).where(
-                    models.User.email == user_email
-                )
-            ).scalar()
+                    models.Schedule.created_by == user_id
+                ).order_by(
+                    models.Schedule.schedule_id.desc()
+                ).limit(1)
+            ).first()
 
-            new_schedule: dict[str, str | int] = {
-                "name" : f"Test_Schedule_of_{user_id}",
-                "description" : "Some desc",
-                "created_by" : user_id
-            }
-
-            if result := v1.create_schedule(
-                name= str(new_schedule['name']), 
-                description= str(new_schedule['description']), 
-                created_by= int(new_schedule['created_by']),
-                db_session= db_session,
-                ):
-
-                newly_created_schedule = db_session.execute(
-                    select(
-                        models.Schedule.name,
-                        models.Schedule.description,
-                        models.Schedule.group_id,
-                    ).where(
-                        models.Schedule.created_by == user_id
-                    ).order_by(
-                        models.Schedule.schedule_id.desc()
-                    ).limit(1)
-                ).first()
-
-                assert newly_created_schedule is not None, 'Newly Created Schedule returned None'
-                assert newly_created_schedule[0] == new_schedule['name'], 'Could not retrieve the name of the schedule'
-                assert newly_created_schedule[1] == new_schedule['description'], 'Could not retrieve the description of the schedule'
-                assert isinstance(newly_created_schedule[2], int), '`group_id` is not a integer value'
-            assert result == False, 'Created a schedule for inexisting user'
-        except:
-            ...
+            assert newly_created_schedule is not None, 'Newly Created Schedule returned None'
+            assert newly_created_schedule[0] == new_schedule['name'], 'Could not retrieve the name of the schedule'
+            assert newly_created_schedule[1] == new_schedule['description'], 'Could not retrieve the description of the schedule'
+            assert isinstance(newly_created_schedule[2], str), '`group_id` is not a string value'
+        assert result == False, 'Created a schedule for inexisting user'
 
 def test_update_schedule(db_session):
     orig_name: str = 'Default Name'

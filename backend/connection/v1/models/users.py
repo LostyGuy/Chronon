@@ -1,57 +1,58 @@
 from sqlalchemy import Column, BigInteger, String, Boolean, DateTime, ForeignKey, text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.connection.v1.connection import Base
 
 class User(Base):
     __tablename__ = 'users'
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         BigInteger,
         primary_key= True,
         nullable= False,
         autoincrement= True,
     )
-    username = Column(
+    username: Mapped[str] = mapped_column(
         String,
         nullable= False,
     )
-    name = Column(
+    name: Mapped[str] = mapped_column(
         String,
         nullable= False,
     )
-    surname  = Column(
+    surname: Mapped[str] = mapped_column(
         String,
         nullable= False,
     )
-    email = Column(
+    email: Mapped[str] = mapped_column(
         String,
         nullable= False,
         unique= True,
     )
-    hashed_password  = Column(
+    hashed_password: Mapped[str] = mapped_column(
         String,
         nullable= False,
     )
-    role_id  = Column(
+    role_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("roles.role_id"),
         nullable= False,
         server_default= text("2"),
     )
-    is_active  = Column(
+    is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable= True,
         server_default= text("false"),
     )
-    last_active = Column(
+    last_active: Mapped[DateTime] = mapped_column(
         DateTime(timezone= True),
         nullable= True,
     )
-    created_at  = Column(
+    created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone= True),
         nullable= False,
         server_default= func.now(),
     )
-    policy_agreement  = Column(
+    policy_agreement: Mapped[bool] = mapped_column(
         Boolean,
         nullable= False,
     )

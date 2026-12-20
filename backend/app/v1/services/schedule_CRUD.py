@@ -17,7 +17,7 @@ def create_schedule(name: str, description: str, created_by: int, db_session) ->
     if not user_id:
         return False
     
-    group_id: str = services.create_group(name= name, db_session= db_session)
+    group_id: str = services.create_group(name= name, db_session= db_session, commit= False)
 
     new_schedule = models.Schedule(
         name = name,

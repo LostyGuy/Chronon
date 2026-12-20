@@ -36,7 +36,8 @@ def test_read_event(db_session):
         assert type(event_data.description) is str
         assert type(event_data.start_at) is dt.datetime
         assert type(event_data.end_at) is dt.datetime
-
+    else:
+        raise AssertionError("Test_Read_Event: Failed")
 
 def test_update_event(db_session):
     

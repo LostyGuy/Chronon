@@ -17,7 +17,8 @@ def generate_invite_code(group_id: int, max_uses: int | None, created_by: int, d
     """
     
     if expires_at is None:
-        today_plus_month_timestamp = (dt.datetime.today() + dt.timedelta(days=30))
+        today_plus_month_timestamp = (dt.datetime.now(tz=dt.timezone.utc) + dt.timedelta(days=30))
+
         expires_at = dt.datetime(
             year= today_plus_month_timestamp.year,
             month= today_plus_month_timestamp.month,
