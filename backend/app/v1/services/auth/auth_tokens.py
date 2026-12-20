@@ -118,16 +118,20 @@ def on_password_change(user_id: int, raw_token: str, db_session: Session):
     token_hash: str = hash_string(raw_token)
     
     current_token = db_session.execute(
-        select(models.RefreshToken).where(
+        select(
+            models.RefreshToken
+        ).where(
             models.RefreshToken.token_hash == token_hash,
             models.RefreshToken.expire_at > current_time(), 
             models.RefreshToken.is_revoked == False,
-        )
-    )
-    current_token = current_token.scalar_one_or_none()
+        ).with_for_update()
+    ).scalar_one_or_none()
     
     if current_token is None:
         raise ValueError("Refresh token not found, expired, or already revoked")
+    
+    if current_token.user_id != user_id:
+        raise ValueError("Refresh token does not belong to the specified user")
     
     user_ip_address = current_token.ip_address
     user_device_name = current_token.device_name

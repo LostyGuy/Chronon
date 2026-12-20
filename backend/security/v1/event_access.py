@@ -19,7 +19,7 @@ def can_manage_events(user: models.User, event_details: EventCreationSchema | Ev
             join(
                 models.Schedule,
                 models.GroupMember,
-                models.Schedule.group_id == models.GroupMember.group_id
+                models.Schedule.group_id == models.Group.unique_uuid
             )
         ).where(
             models.GroupMember.user_id == user.user_id,

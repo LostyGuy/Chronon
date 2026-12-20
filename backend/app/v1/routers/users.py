@@ -16,7 +16,7 @@ router = APIRouter()
 #? 
 
 @router.post("/register", response_class=JSONResponse)
-async def user_register_request(register_form: RegisterForm, db_session: Session = Depends(get_db)) -> JSONResponse:
+def user_register_request(register_form: RegisterForm, db_session: Session = Depends(get_db)) -> JSONResponse:
     """
     Register a new user account.
     """

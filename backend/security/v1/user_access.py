@@ -20,8 +20,8 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     try:
         payload = jwt.decode(
             jwt= credentials.credentials,
-            key= "SECRET_KEY", #!---- Switch to real environmental values----
-            algorithms= ["ALGORITMS"] #!---- Switch to real environmental values----
+            key= SECRET_KEY,
+            algorithms= [ALGORITHM]
         )
         user_id: int = int(payload.get("sub"))
         if user_id is None:

@@ -22,10 +22,10 @@ async def create_event(
     event_details: EventCreationSchema, 
     db_session: Session = Depends(get_db), 
     user: models.User = Depends(require_role(1, 2))
-) -> JSONResponse | HTTPException:
+) -> JSONResponse:
     
     if can_manage_events(user, event_details, db_session) == False:
-        return HTTPException(
+        raise HTTPException(
             status_code= status.HTTP_403_FORBIDDEN,
             detail= "You do not have permission to modify this schedule",
         )
@@ -63,10 +63,10 @@ async def read_event_data(
     event_details: EventDetailsSchema, 
     db_session: Session = Depends(get_db), 
     user: models.User = Depends(require_role(1, 2))
-) -> JSONResponse | HTTPException:
+) -> JSONResponse:
     
     if can_manage_events(user, event_details, db_session) == False:
-        return HTTPException(
+        raise HTTPException(
             status_code= status.HTTP_403_FORBIDDEN,
             detail= "You do not have permission to modify this schedule",
         )
@@ -108,10 +108,10 @@ async def update_event_data(
     event_details: EventUpdateSchema, 
     db_session: Session = Depends(get_db), 
     user: models.User = Depends(require_role(1, 2))
-) -> JSONResponse | HTTPException:
+) -> JSONResponse:
     
     if can_manage_events(user, event_details, db_session) == False:
-            return HTTPException(
+            raise HTTPException(
                 status_code= status.HTTP_403_FORBIDDEN,
                 detail= "You do not have permission to modify this schedule",
             )
@@ -151,10 +151,10 @@ async def delete_event_data(
     event_details: EventDetailsSchema, 
     db_session: Session = Depends(get_db), 
     user: models.User = Depends(require_role(1, 2))
-) -> JSONResponse | HTTPException:
+) -> JSONResponse:
     
     if can_manage_events(user, event_details, db_session) == False:
-        return HTTPException(
+        raise HTTPException(
             status_code= status.HTTP_403_FORBIDDEN,
             detail= "You do not have permission to modify this schedule",
         )

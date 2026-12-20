@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, status
-from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from backend.app.v1.schemas.invites import Invite_Creation
@@ -11,16 +11,14 @@ from backend.security.v1.user_access import require_role
 router = APIRouter()
 
 @router.post("/generate_invite_code", response_class=JSONResponse)
-async def invite_code(data: Invite_Creation, user: models.User = Depends(require_role(2)), db_session: Session = Depends(get_db)) -> JSONResponse | HTMLResponse:
+async def invite_code(data: Invite_Creation, user: models.User = Depends(require_role(2)), db_session: Session = Depends(get_db)) -> JSONResponse:
     """
 
     """
     if user.user_id != data.created_by:
-        return HTMLResponse(
-            content={
-                "Not Authorized to use this method"
-            },
-            status_code= status.HTTP_403_FORBIDDEN
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "Not Authorized to use this method"
         )
     
     invite_code = generate_invite_code(
@@ -38,7 +36,7 @@ async def invite_code(data: Invite_Creation, user: models.User = Depends(require
                 "invite_code": invite_code, 
                 "status": "Success"
             },
-            status_code=201,
+            status_code= status.HTTP_201_CREATED,
         )
 
     return JSONResponse(
@@ -46,5 +44,5 @@ async def invite_code(data: Invite_Creation, user: models.User = Depends(require
             "details": "Invite Code Creation Failed", 
             "status": "Failure"
         },
-        status_code=400,
+        status_code= status.HTTP_403_FORBIDDEN,
     )
