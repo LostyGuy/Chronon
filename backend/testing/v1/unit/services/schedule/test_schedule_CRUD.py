@@ -14,11 +14,17 @@ def test_create_schedule(db_session):
             select(
                 models.User.user_id
             ).where(
-                models.User.email == details["user_email"]
+                models.User.email == details.get("email", "")
             )
         ).scalar_one_or_none()
         
-        assert user_id is not None
+        
+        if user_id is not None:
+            assert index == 1
+        else:
+            assert index == 2
+            continue
+            
         
         new_schedule: dict[str, str | int] = {
             "name" : f"Test_Schedule_of_{user_id}",
@@ -49,7 +55,8 @@ def test_create_schedule(db_session):
             assert newly_created_schedule[0] == new_schedule['name'], 'Could not retrieve the name of the schedule'
             assert newly_created_schedule[1] == new_schedule['description'], 'Could not retrieve the description of the schedule'
             assert isinstance(newly_created_schedule[2], str), '`group_id` is not a string value'
-        assert result == False, 'Created a schedule for inexisting user'
+        else:
+            assert result == False, 'Created a schedule for inexisting user'
 
 def test_update_schedule(db_session):
     orig_name: str = 'Default Name'

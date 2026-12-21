@@ -32,7 +32,7 @@ class EventCreationSchema(BaseModel):
             max_length= 255
         )
     ]
-    created_by: PositiveInt
+    created_by: Optional[PositiveInt]
     
 class EventDetailsSchema(BaseModel):
     schedule_id: PositiveInt

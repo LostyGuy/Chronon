@@ -169,6 +169,15 @@ def test_revoke_all_refresh_tokens(db_session):
 
     #---- Execution ----
     
+    token_ids = db_session.execute(
+        select(
+            models.RefreshToken.user_session_id
+        ).where(
+            models.RefreshToken.user_id == Toms_id,
+            models.RefreshToken.is_revoked == False,
+        )
+    ).scalars().all()
+    
     token.revoke_all_refresh_tokens(
         user_id= Toms_id,
         db_session= db_session
@@ -178,15 +187,17 @@ def test_revoke_all_refresh_tokens(db_session):
 
     are_revoked = db_session.execute(
         select(
+            models.RefreshToken.user_session_id,
             models.RefreshToken.is_revoked,
         ).where(
             models.RefreshToken.user_id == Toms_id,
         )
-    ).scalars().all()
+    ).all()
 
-    for entry in are_revoked:
-        assert entry == True
-
+    assert are_revoked is not None
+    for revoked_token in are_revoked:
+        assert revoked_token[0] in token_ids
+        assert revoked_token[1] is True
 
 def test_create_access_token(db_session):
 

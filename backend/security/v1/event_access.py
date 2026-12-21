@@ -8,7 +8,7 @@ from backend.app.v1.schemas.events import EventCreationSchema, EventDetailsSchem
 
 import backend.connection.v1.models as models
 
-def can_manage_events(user: models.User, event_details: EventCreationSchema | EventDetailsSchema | EventUpdateSchema, db_session: Session):
+def can_manage_events(user: models.User, event_details: EventCreationSchema | EventDetailsSchema | EventUpdateSchema, db_session: Session) -> bool:
     
     #---- Since all event schemes has .schedule_id I can reuse same logic for them ----
     
@@ -19,13 +19,16 @@ def can_manage_events(user: models.User, event_details: EventCreationSchema | Ev
             join(
                 models.Schedule,
                 models.GroupMember,
-                models.Schedule.group_id == models.Group.unique_uuid
+                models.Schedule.group_id == models.GroupMember.group_id 
             )
         ).where(
             models.GroupMember.user_id == user.user_id,
-            models.Schedule.schedule_id == event_details.schedule_id
+            models.Schedule.schedule_id == event_details.schedule_id,
+            models.GroupMember.left_at.is_(None)
         )
-    ).scalars()
+    ).one_or_none()
 
-    if event_details.schedule_id not in users_schedules:
+    if users_schedules is None:
         return False
+    else:
+        return True

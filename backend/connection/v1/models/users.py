@@ -40,8 +40,8 @@ class User(Base):
     )
     is_active: Mapped[bool] = mapped_column(
         Boolean,
-        nullable= True,
-        server_default= text("false"),
+        nullable= False,
+        server_default= text("true"),
     )
     last_active: Mapped[DateTime] = mapped_column(
         DateTime(timezone= True),
