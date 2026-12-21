@@ -171,7 +171,7 @@ def test_revoke_all_refresh_tokens(db_session):
     
     token_ids = db_session.execute(
         select(
-            models.RefreshToken.user_session_id
+            models.RefreshToken.refresh_token_id
         ).where(
             models.RefreshToken.user_id == Toms_id,
             models.RefreshToken.is_revoked == False,
@@ -187,7 +187,7 @@ def test_revoke_all_refresh_tokens(db_session):
 
     are_revoked = db_session.execute(
         select(
-            models.RefreshToken.user_session_id,
+            models.RefreshToken.refresh_token_id,
             models.RefreshToken.is_revoked,
         ).where(
             models.RefreshToken.user_id == Toms_id,

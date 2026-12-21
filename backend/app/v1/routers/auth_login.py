@@ -9,7 +9,7 @@ from backend.connection.v1.connection import get_db
 router = APIRouter()
 
 @router.post("/login", response_class=JSONResponse)
-async def user_login_request(login_form: LoginRequest, request: Request, db_session: Session = Depends(get_db)) -> JSONResponse:
+def user_login_request(login_form: LoginRequest, request: Request, db_session: Session = Depends(get_db)) -> JSONResponse:
     """
     Handle user login requests.
     

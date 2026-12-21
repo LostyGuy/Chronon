@@ -80,7 +80,7 @@ def user_log_out(db_session, raw_refresh_token: str | None = None) -> bool:
         update(
             models.RefreshToken,
         ).where(
-            models.RefreshToken.user_session_id == result.user_session_id,
+            models.RefreshToken.refresh_token_id == result.user_session_id,
         ).values(
             is_revoked= True,
         )

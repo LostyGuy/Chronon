@@ -6,7 +6,7 @@ from backend.connection.v1.connection import Base
 
 class RefreshToken(Base):
     __tablename__ = 'refresh_tokens'
-    user_session_id: Mapped[int] = mapped_column(
+    refresh_token_id: Mapped[int] = mapped_column(
         BigInteger,
         primary_key= True,
         nullable= False,
