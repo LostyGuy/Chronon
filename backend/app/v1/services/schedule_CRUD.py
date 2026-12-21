@@ -1,10 +1,11 @@
 from sqlalchemy import select, update, delete
+from sqlalchemy.orm import Session
 
 import backend.app.v1.services as services
 import backend.connection.v1.models as models
 
 
-def create_schedule(name: str, description: str, created_by: int, db_session) -> bool:
+def create_schedule(name: str, description: str, created_by: int, db_session: Session) -> bool:
 
     user_id = db_session.execute(
         select(
@@ -27,7 +28,14 @@ def create_schedule(name: str, description: str, created_by: int, db_session) ->
         created_by = user_id,
     )
 
+    add_creator = models.GroupMember(
+        user_id = user_id,
+        group_id = group_id,
+        role_id = 3
+    )
+    
     db_session.add(new_schedule)
+    db_session.add(add_creator)
     db_session.commit()
     return True
 

@@ -13,4 +13,9 @@ insert into roles (
     'none',
     'False',
     'False'
+),(
+    'schedule_creator',
+    'none',
+    'True',
+    'True'
 )
