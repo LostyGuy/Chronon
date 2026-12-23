@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
-import 'package:chronon/v1/main.dart';
-import 'package:chronon/v1/Shared/config/chronon_config.dart';
+import 'package:chronon/v2/main.dart';
+import 'package:chronon/v2/Shared/config/chronon_config.dart';
 
 /// Single entry point for every Chronon surface.
 ///
