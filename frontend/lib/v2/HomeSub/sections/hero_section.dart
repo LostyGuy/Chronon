@@ -107,19 +107,19 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
   final _controller = PageController();
   int _index = 0;
 
-  static const _slides = [
+  static const List<({String image, String title, String subtitle})> _slides = [
     (
       image: 'lib/photos/timetable.png',
       title: 'Weekly Timetable',
       subtitle: 'Filter by lab group, lecture or exercise in one click.',
-  ),
+    ),
     (
-      icon: Icons.notifications_active_outlined,
+      image: 'lib/photos/timetable.png',
       title: 'Instant Schedule Updates',
       subtitle: 'Room changes and cancellations highlighted in real time.',
     ),
     (
-      icon: Icons.info_outline_rounded,
+      image: 'lib/photos/timetable.png',
       title: 'Class Details Inspector',
       subtitle: 'Lecturer, room history and notification reach at a glance.',
     ),
@@ -161,40 +161,34 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (context, i) {
                     final slide = _slides[i];
-                    return Padding(
-                      padding: const EdgeInsets.all(ChrononSpacing.xl),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: ChrononColors.cyanSoft,
-                              borderRadius: BorderRadius.circular(
-                                ChrononRadius.md,
+                    return ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(ChrononRadius.lg),
+                      ),
+                      child: Image.asset(
+                        slide.image,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        errorBuilder: (context, _, _) => Padding(
+                          padding: const EdgeInsets.all(ChrononSpacing.xl),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                slide.title,
+                                textAlign: TextAlign.center,
+                                style: ChrononTypography.title,
                               ),
-                              border: Border.all(color: ChrononColors.cyanLine),
-                            ),
-                            child: Icon(
-                              slide.icon,
-                              color: ChrononColors.cyanBright,
-                              size: 28,
-                            ),
+                              const SizedBox(height: ChrononSpacing.xs),
+                              Text(
+                                slide.subtitle,
+                                textAlign: TextAlign.center,
+                                style: ChrononTypography.body,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: ChrononSpacing.md),
-                          Text(
-                            slide.title,
-                            textAlign: TextAlign.center,
-                            style: ChrononTypography.title,
-                          ),
-                          const SizedBox(height: ChrononSpacing.xs),
-                          Text(
-                            slide.subtitle,
-                            textAlign: TextAlign.center,
-                            style: ChrononTypography.body,
-                          ),
-                        ],
+                        ),
                       ),
                     );
                   },
@@ -267,67 +261,6 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
           ),
         ],
       ),
-    );
-  }
-}
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Text('Updates', style: ChrononTypography.title),
-            const SizedBox(width: ChrononSpacing.sm + 2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: ChrononColors.cyanSoft,
-                borderRadius: BorderRadius.circular(ChrononRadius.pill),
-                border: Border.all(color: ChrononColors.cyanLine),
-              ),
-              child: Text(
-                'Sample data',
-                style: ChrononTypography.caption.copyWith(
-                  color: ChrononColors.cyanBright,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: ChrononSpacing.md - 4),
-        ChrononTable(
-          columns: const [
-            ChrononTableColumn(label: 'When', flex: 3),
-            ChrononTableColumn(label: 'Update', flex: 8),
-            ChrononTableColumn(label: 'Group', flex: 2, hideOnCompact: true),
-          ],
-          rows: const [
-            [
-              Text('Today, 08:12', style: _muted),
-              Text('Mathematical Analysis moves to room 112 (was 204)'),
-              Text('CS-2', style: _muted),
-            ],
-            [
-              Text('Yesterday, 17:40', style: _muted),
-              Text('Friday’s physics lab is cancelled'),
-              Text('CS-2', style: _muted),
-            ],
-            [
-              Text('Mon, 09:05', style: _muted),
-              Text('Programming lecture starts at 10:15 instead of 9:45'),
-              Text('CS-1', style: _muted),
-            ],
-            [
-              Text('Mon, 07:30', style: _muted),
-              Text('Seminar swapped with Thursday’s, same room'),
-              Text('CS-1', style: _muted),
-            ],
-          ],
-        ),
-      ],
     );
   }
 }
