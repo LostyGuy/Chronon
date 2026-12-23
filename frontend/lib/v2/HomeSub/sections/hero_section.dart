@@ -80,7 +80,7 @@ class HeroSection extends StatelessWidget {
               children: [
                 copy,
                 const SizedBox(height: ChrononSpacing.xl),
-                const _UpdatesPreview(),
+                const _PhotoGallery(),
               ],
             )
           : Row(
@@ -88,19 +88,188 @@ class HeroSection extends StatelessWidget {
               children: [
                 Expanded(flex: 5, child: copy),
                 const SizedBox(width: ChrononSpacing.xxl),
-                const Expanded(flex: 6, child: _UpdatesPreview()),
+                const Expanded(flex: 6, child: _PhotoGallery()),
               ],
             ),
     );
   }
 }
 
-/// A static sample of the app's Updates tab, drawn with the same
-/// [ChrononTable] the app uses.
-class _UpdatesPreview extends StatelessWidget {
-  const _UpdatesPreview();
+/// Interactive photo gallery showcasing Chronon's key screens.
+class _PhotoGallery extends StatefulWidget {
+  const _PhotoGallery();
 
-  static const TextStyle _muted = TextStyle(color: ChrononColors.textMuted);
+  @override
+  State<_PhotoGallery> createState() => _PhotoGalleryState();
+}
+
+class _PhotoGalleryState extends State<_PhotoGallery> {
+  final _controller = PageController();
+  int _index = 0;
+
+  static const _slides = [
+    (
+      image: 'lib/photos/timetable.png',
+      title: 'Weekly Timetable',
+      subtitle: 'Filter by lab group, lecture or exercise in one click.',
+  ),
+    (
+      icon: Icons.notifications_active_outlined,
+      title: 'Instant Schedule Updates',
+      subtitle: 'Room changes and cancellations highlighted in real time.',
+    ),
+    (
+      icon: Icons.info_outline_rounded,
+      title: 'Class Details Inspector',
+      subtitle: 'Lecturer, room history and notification reach at a glance.',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int next) {
+    final target = next.clamp(0, _slides.length - 1);
+    _controller.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: ChrononColors.navySurface,
+        borderRadius: BorderRadius.circular(ChrononRadius.lg),
+        border: Border.all(color: ChrononColors.navyBorder),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 10,
+            child: Stack(
+              children: [
+                PageView.builder(
+                  controller: _controller,
+                  itemCount: _slides.length,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  itemBuilder: (context, i) {
+                    final slide = _slides[i];
+                    return Padding(
+                      padding: const EdgeInsets.all(ChrononSpacing.xl),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: ChrononColors.cyanSoft,
+                              borderRadius: BorderRadius.circular(
+                                ChrononRadius.md,
+                              ),
+                              border: Border.all(color: ChrononColors.cyanLine),
+                            ),
+                            child: Icon(
+                              slide.icon,
+                              color: ChrononColors.cyanBright,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(height: ChrononSpacing.md),
+                          Text(
+                            slide.title,
+                            textAlign: TextAlign.center,
+                            style: ChrononTypography.title,
+                          ),
+                          const SizedBox(height: ChrononSpacing.xs),
+                          Text(
+                            slide.subtitle,
+                            textAlign: TextAlign.center,
+                            style: ChrononTypography.body,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                Positioned(
+                  left: 12,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: IconButton(
+                      onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
+                      style: IconButton.styleFrom(
+                        backgroundColor: ChrononColors.navyRaised,
+                        foregroundColor: ChrononColors.textMain,
+                        disabledForegroundColor: ChrononColors.textDim,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 12,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: IconButton(
+                      onPressed: _index < _slides.length - 1
+                          ? () => _goTo(_index + 1)
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                      style: IconButton.styleFrom(
+                        backgroundColor: ChrononColors.navyRaised,
+                        foregroundColor: ChrononColors.textMain,
+                        disabledForegroundColor: ChrononColors.textDim,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: ChrononColors.navyBorder),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < _slides.length; i++)
+                  GestureDetector(
+                    onTap: () => _goTo(i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: i == _index ? 20 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _index
+                            ? ChrononColors.cyanAccent
+                            : ChrononColors.navyBorder,
+                        borderRadius: BorderRadius.circular(ChrononRadius.pill),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
   @override
   Widget build(BuildContext context) {
