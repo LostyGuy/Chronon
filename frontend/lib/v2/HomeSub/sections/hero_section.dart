@@ -7,7 +7,6 @@ import 'package:chronon/v2/Shared/theme/chronon_tokens.dart';
 import 'package:chronon/v2/Shared/theme/chronon_typography.dart';
 import 'package:chronon/v2/Shared/widgets/chronon_button.dart';
 import 'package:chronon/v2/Shared/widgets/chronon_section.dart';
-import 'package:chronon/v2/Shared/widgets/chronon_table.dart';
 import 'package:chronon/v2/Shared/utils/testers_count.dart';
 import 'package:chronon/v2/HomeSub/sections/tester_enrollment_dialog.dart';
 
