@@ -50,6 +50,13 @@ class ApiClient {
   }) =>
       _send('POST', path, body: body, authenticated: authenticated);
 
+  Future<dynamic> patch(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+  }) =>
+      _send('PATCH', path, body: body, authenticated: authenticated);
+
   Future<dynamic> _send(
     String method,
     String path, {

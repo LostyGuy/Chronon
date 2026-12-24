@@ -4,346 +4,292 @@ import 'package:chronon/v2/Shared/theme/chronon_colors.dart';
 import 'package:chronon/v2/Shared/theme/chronon_tokens.dart';
 import 'package:chronon/v2/Shared/theme/chronon_typography.dart';
 import 'package:chronon/v2/Shared/widgets/chronon_button.dart';
+import 'package:chronon/v2/AppSub/timetable/timetable_controller.dart';
+import 'package:chronon/v2/AppSub/timetable/timetable_dialogs.dart';
+import 'package:chronon/v2/AppSub/timetable/timetable_models.dart';
 
-enum _ClassKind { lecture, lab, exercise, seminar }
-
-class _TimetableEntry {
-  const _TimetableEntry({
-    required this.dayIndex,
-    required this.startHour,
-    required this.durationHours,
-    required this.timeRange,
-    required this.title,
-    required this.kindLabel,
-    required this.kind,
-    required this.room,
-    required this.lecturer,
-    this.statusBadge,
-    this.isAlert = false,
-    this.changeLog,
-    this.notificationLog,
-  });
-
-  final int dayIndex; // 0 = Mon .. 4 = Fri
-  final double startHour;
-  final double durationHours;
-  final String timeRange;
-  final String title;
-  final String kindLabel;
-  final _ClassKind kind;
-  final String room;
-  final String lecturer;
-  final String? statusBadge;
-  final bool isAlert;
-  final String? changeLog;
-  final String? notificationLog;
-}
-
-const _sampleEntries = <_TimetableEntry>[
-  _TimetableEntry(
-    dayIndex: 0,
-    startHour: 8.25,
-    durationHours: 1.5,
-    timeRange: '08:15–09:45',
-    title: 'Analiza Matematyczna',
-    kindLabel: 'Wykład',
-    kind: _ClassKind.lecture,
-    room: 'Sala 112',
-    lecturer: 'dr hab. inż. A. Kowalski',
-    statusBadge: 'ZMIANA SALI',
-    changeLog: 'Zmieniono salę dzisiaj o 08:12\nprzez: Starosta (M. Knasiecki)',
-    notificationLog: 'Powiadomiono 24 osoby przez\nPush/Email',
-  ),
-  _TimetableEntry(
-    dayIndex: 0,
-    startHour: 10.0,
-    durationHours: 1.5,
-    timeRange: '10:00–11:30',
-    title: 'Algorytmy i Struktury Danych',
-    kindLabel: 'Laboratorium — Lab 1',
-    kind: _ClassKind.lab,
-    room: 'Sala L04, Bud. A',
-    lecturer: 'mgr inż. P. Nowak',
-  ),
-  _TimetableEntry(
-    dayIndex: 1,
-    startHour: 10.0,
-    durationHours: 1.5,
-    timeRange: '10:00–11:30',
-    title: 'Fizyka',
-    kindLabel: 'Ćwiczenia',
-    kind: _ClassKind.exercise,
-    room: 'Sala 302',
-    lecturer: 'dr K. Wiśniewski',
-    statusBadge: 'ODWOŁANE',
-    isAlert: true,
-    changeLog: 'Odwołano zajęcia dzisiaj o 07:45\nprzez: Starosta (M. Knasiecki)',
-    notificationLog: 'Powiadomiono 24 osoby przez\nPush/Email',
-  ),
-  _TimetableEntry(
-    dayIndex: 1,
-    startHour: 11.75,
-    durationHours: 1.5,
-    timeRange: '11:45–13:15',
-    title: 'Metody Numeryczne',
-    kindLabel: 'Wykład',
-    kind: _ClassKind.lecture,
-    room: 'Aula 3',
-    lecturer: 'prof. dr hab. J. Zieliński',
-  ),
-  _TimetableEntry(
-    dayIndex: 2,
-    startHour: 8.25,
-    durationHours: 1.5,
-    timeRange: '08:15–09:45',
-    title: 'Programowanie Obiektowe',
-    kindLabel: 'Laboratorium — Lab 2',
-    kind: _ClassKind.lab,
-    room: 'Sala L08, Bud. A',
-    lecturer: 'mgr inż. M. Wójcik',
-  ),
-  _TimetableEntry(
-    dayIndex: 2,
-    startHour: 12.0,
-    durationHours: 1.5,
-    timeRange: '12:00–13:30',
-    title: 'Bazy Danych',
-    kindLabel: 'Wykład',
-    kind: _ClassKind.lecture,
-    room: 'Aula 1',
-    lecturer: 'dr inż. T. Kamiński',
-  ),
-  _TimetableEntry(
-    dayIndex: 3,
-    startHour: 10.0,
-    durationHours: 1.5,
-    timeRange: '10:00–11:30',
-    title: 'Systemy Operacyjne',
-    kindLabel: 'Laboratorium — Lab 1',
-    kind: _ClassKind.lab,
-    room: 'Sala L12, Bud. A',
-    lecturer: 'mgr inż. R. Lewandowski',
-  ),
-  _TimetableEntry(
-    dayIndex: 3,
-    startHour: 13.75,
-    durationHours: 1.5,
-    timeRange: '13:45–15:15',
-    title: 'Architektura Komputerów',
-    kindLabel: 'Wykład',
-    kind: _ClassKind.lecture,
-    room: 'Aula 2',
-    lecturer: 'dr inż. S. Dąbrowski',
-  ),
-  _TimetableEntry(
-    dayIndex: 4,
-    startHour: 8.25,
-    durationHours: 1.5,
-    timeRange: '08:15–09:45',
-    title: 'Seminarium Dyplomowe',
-    kindLabel: 'Seminarium',
-    kind: _ClassKind.seminar,
-    room: 'Sala 211',
-    lecturer: 'prof. dr hab. E. Szymańska',
-  ),
-];
-
-/// Weekly timetable view with top controls, filter pills, 5-day grid, and
-/// right-hand class details inspector.
+/// Weekly timetable: schedule picker, filters, grid and class inspector.
 class TimetablePage extends StatefulWidget {
-  const TimetablePage({super.key});
+  const TimetablePage({super.key, required this.controller});
+
+  final TimetableController controller;
 
   @override
   State<TimetablePage> createState() => _TimetablePageState();
 }
 
 class _TimetablePageState extends State<TimetablePage> {
-  String _selectedFilter = 'Wszystkie';
-  bool _weekView = true;
-  _TimetableEntry _selected = _sampleEntries.first;
-
-  static const _filters = ['Wszystkie', 'Lab 1', 'Lab 2', 'Ćw. A', 'Wykłady'];
-  static const _days = [
-    ('Poniedziałek', '12.10'),
-    ('Wtorek', '13.10'),
-    ('Środa', '14.10'),
-    ('Czwartek', '15.10'),
-    ('Piątek', '16.10'),
+  static const _dayNames = [
+    'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota',
+    'Niedziela',
   ];
 
-  List<_TimetableEntry> get _filteredEntries {
-    if (_selectedFilter == 'Wszystkie') return _sampleEntries;
-    if (_selectedFilter == 'Wykłady') {
-      return _sampleEntries
-          .where((e) => e.kind == _ClassKind.lecture)
-          .toList();
+  ClassKind? _filter;
+  bool _weekView = true;
+  DateTime _date = DateUtils.dateOnly(DateTime.now());
+  int? _selectedId;
+
+  TimetableController get _c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _c.load());
+  }
+
+  // Calendar arithmetic (not Duration) so daylight saving cannot shift a day.
+  DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+  DateTime get _monday => _addDays(_date, 1 - _date.weekday);
+  bool get _canManage => _c.selected?.canManage ?? false;
+
+  List<ClassEvent> _eventsOn(DateTime day) => _c.events
+      .where((e) =>
+          e.occursOn(day) && (_filter == null || e.kind == _filter))
+      .toList()
+    ..sort((a, b) => a.startHour.compareTo(b.startHour));
+
+  List<DateTime> get _days {
+    if (!_weekView) return [_date];
+    final weekend = [5, 6].any((i) => _eventsOn(_addDays(_monday, i)).isNotEmpty);
+    return [for (var i = 0; i < (weekend ? 7 : 5); i++) _addDays(_monday, i)];
+  }
+
+  void _move(int direction) =>
+      setState(() => _date = _addDays(_date, direction * (_weekView ? 7 : 1)));
+
+  Future<void> _newSchedule() async {
+    final name = await askScheduleName(context);
+    if (name != null) await _c.createSchedule(name);
+  }
+
+  Future<void> _deleteSchedule() async {
+    if (await confirm(context,
+        'Usunąć plan "${_c.selected!.name}" i wszystkie zajęcia?')) {
+      await _c.deleteSchedule();
     }
-    if (_selectedFilter == 'Ćw. A') {
-      return _sampleEntries
-          .where((e) => e.kind == _ClassKind.exercise)
-          .toList();
+  }
+
+  Future<void> _edit([ClassEvent? event]) async {
+    final result = await editEvent(context, event: event, day: _date);
+    if (result == null) return;
+    await _c.saveEvent(result);
+    // Show the week the class was saved in.
+    if (mounted && !result.weekly) {
+      setState(() => _date = DateUtils.dateOnly(result.start));
     }
-    return _sampleEntries
-        .where((e) => e.kindLabel.contains(_selectedFilter))
-        .toList();
+  }
+
+  Future<void> _delete(ClassEvent event) async {
+    final every = event.weekly ? ' Znikną wszystkie tygodnie.' : '';
+    if (await confirm(context, 'Usunąć "${event.title}"?$every')) {
+      await _c.deleteEvent(event);
+    }
+  }
+
+  void _select(ClassEvent event, bool narrow) {
+    setState(() => _selectedId = event.id);
+    if (!narrow) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: ChrononColors.navySurface,
+      builder: (sheet) => _buildInspector(event,
+          beforeAction: () => Navigator.pop(sheet)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final narrow = ChrononBreakpoints.isNarrow(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildTopBar(),
-        const SizedBox(height: ChrononSpacing.md),
-        _buildFilterBar(),
-        const SizedBox(height: ChrononSpacing.md),
-        Expanded(
-          child: narrow
-              ? _buildGrid()
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: _buildGrid()),
-                    const SizedBox(width: ChrononSpacing.md),
-                    SizedBox(width: 280, child: _buildInspector()),
-                  ],
-                ),
-        ),
-      ],
+    return ListenableBuilder(
+      listenable: _c,
+      builder: (context, _) {
+        final selected =
+            _c.events.where((e) => e.id == _selectedId).firstOrNull;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildTopBar(),
+            const SizedBox(height: ChrononSpacing.md),
+            _buildFilterBar(),
+            const SizedBox(height: ChrononSpacing.md),
+            if (_c.busy) const LinearProgressIndicator(),
+            if (_c.error != null)
+              Text(_c.error!,
+                  style: ChrononTypography.body
+                      .copyWith(color: ChrononColors.alert)),
+            Expanded(
+              child: _c.selected == null
+                  ? Center(
+                      child: Text(
+                        _c.busy || _c.error != null
+                            ? ''
+                            : 'Brak planów. Utwórz pierwszy.',
+                        style: ChrononTypography.body,
+                      ),
+                    )
+                  : narrow
+                      ? _buildGrid(narrow)
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: _buildGrid(narrow)),
+                            const SizedBox(width: ChrononSpacing.md),
+                            SizedBox(
+                                width: 280, child: _buildInspector(selected)),
+                          ],
+                        ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildTopBar() {
+    final days = _days;
+    String f(DateTime d) => '${d.day}.${d.month.toString().padLeft(2, '0')}';
     return Wrap(
       spacing: ChrononSpacing.md,
       runSpacing: ChrononSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: ChrononColors.navySurface,
-            borderRadius: BorderRadius.circular(ChrononRadius.md),
-            border: Border.all(color: ChrononColors.navyBorder),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Politechnika Poznańska — Informatyka Sem. 4',
-                style: ChrononTypography.label.copyWith(
-                  color: ChrononColors.textMain,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 18,
-                color: ChrononColors.textMuted,
-              ),
+        if (_c.selected != null)
+          DropdownButton<int>(
+            value: _c.selected!.id,
+            items: [
+              for (final s in _c.schedules)
+                DropdownMenuItem(value: s.id, child: Text(s.name)),
             ],
+            onChanged: _c.busy
+                ? null
+                : (id) =>
+                    _c.select(_c.schedules.firstWhere((s) => s.id == id)),
           ),
+        ChrononButton(
+          label: 'Nowy plan',
+          onPressed: _c.busy ? null : _newSchedule,
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: ChrononColors.navySurface,
-            borderRadius: BorderRadius.circular(ChrononRadius.md),
-            border: Border.all(color: ChrononColors.navyBorder),
+        if (_canManage)
+          IconButton(
+            tooltip: 'Usuń plan',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: _c.busy ? null : _deleteSchedule,
           ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.chevron_left_rounded,
-                size: 18,
-                color: ChrononColors.textMuted,
-              ),
-              SizedBox(width: 10),
-              Text('12 – 18 paź 2026', style: ChrononTypography.label),
-              SizedBox(width: 10),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: ChrononColors.textMuted,
-              ),
-            ],
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Wstecz',
+              icon: const Icon(Icons.chevron_left_rounded),
+              onPressed: () => _move(-1),
+            ),
+            Text(
+              _weekView
+                  ? '${f(days.first)} – ${f(days.last)}.${days.last.year}'
+                  : '${f(_date)}.${_date.year}',
+              style: ChrononTypography.label,
+            ),
+            IconButton(
+              tooltip: 'Dalej',
+              icon: const Icon(Icons.chevron_right_rounded),
+              onPressed: () => _move(1),
+            ),
+          ],
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: ChrononColors.navySurface,
-            borderRadius: BorderRadius.circular(ChrononRadius.md),
-            border: Border.all(color: ChrononColors.navyBorder),
-          ),
-          child: const Text('Dziś', style: ChrononTypography.label),
+        TextButton(
+          onPressed: () =>
+              setState(() => _date = DateUtils.dateOnly(DateTime.now())),
+          child: const Text('Dziś'),
         ),
       ],
     );
   }
 
   Widget _buildFilterBar() {
-    return Row(
+    return Wrap(
+      spacing: ChrononSpacing.sm,
+      runSpacing: ChrononSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: ChrononColors.navySurface,
-            borderRadius: BorderRadius.circular(ChrononRadius.md),
-            border: Border.all(color: ChrononColors.navyBorder),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _SegmentButton(
-                label: 'Dzień',
-                selected: !_weekView,
-                onTap: () => setState(() => _weekView = false),
-              ),
-              _SegmentButton(
-                label: 'Tydzień',
-                selected: _weekView,
-                onTap: () => setState(() => _weekView = true),
-              ),
-            ],
-          ),
+        _SegmentButton(
+          label: 'Dzień',
+          selected: !_weekView,
+          onTap: () => setState(() => _weekView = false),
         ),
-        const SizedBox(width: ChrononSpacing.md),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final f in _filters) ...[
-                  _FilterPill(
-                    label: f,
-                    selected: _selectedFilter == f,
-                    onTap: () => setState(() => _selectedFilter = f),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ],
-            ),
+        _SegmentButton(
+          label: 'Tydzień',
+          selected: _weekView,
+          onTap: () => setState(() => _weekView = true),
+        ),
+        _FilterPill(
+          label: 'Wszystkie',
+          selected: _filter == null,
+          onTap: () => setState(() => _filter = null),
+        ),
+        for (final k in ClassKind.values)
+          _FilterPill(
+            label: k.label,
+            selected: _filter == k,
+            onTap: () => setState(() => _filter = k),
           ),
-        ),
-        const SizedBox(width: ChrononSpacing.md),
-        ChrononButton(
-          label: '+ Dodaj zajęcia',
-          variant: ChrononButtonVariant.primary,
-          onPressed: () {},
-        ),
+        if (_canManage)
+          ChrononButton(
+            label: '+ Dodaj zajęcia',
+            onPressed: _c.busy ? null : _edit,
+          ),
       ],
     );
   }
 
-  Widget _buildGrid() {
-    const startHour = 8.0;
-    const hourHeight = 68.0;
-    final entries = _filteredEntries;
+  /// Puts overlapping classes side by side.
+  List<Widget> _placeDay(DateTime day, double width, double firstHour,
+      double hourHeight, bool narrow) {
+    final events = _eventsOn(day);
+    final laneEnds = <double>[];
+    final lanes = <ClassEvent, int>{};
+    for (final e in events) {
+      var lane = laneEnds.indexWhere((end) => end <= e.startHour);
+      if (lane < 0) {
+        lane = laneEnds.length;
+        laneEnds.add(e.endHour);
+      } else {
+        laneEnds[lane] = e.endHour;
+      }
+      lanes[e] = lane;
+    }
+    final laneWidth =
+        (width - 8) / (laneEnds.isEmpty ? 1 : laneEnds.length);
+    return [
+      for (final e in events)
+        Positioned(
+          top: (e.startHour - firstHour) * hourHeight,
+          left: 4 + lanes[e]! * laneWidth,
+          width: laneWidth - 2,
+          height: ((e.endHour - e.startHour) * hourHeight - 4)
+              .clamp(28.0, double.infinity),
+          child: _ClassCard(
+            entry: e,
+            selected: e.id == _selectedId,
+            onTap: () => _select(e, narrow),
+          ),
+        ),
+    ];
+  }
 
-    return Container(
+  Widget _buildGrid(bool narrow) {
+    const hourHeight = 80.0;
+    final days = _days;
+    var first = 8;
+    var last = 16;
+    for (final day in days) {
+      for (final e in _eventsOn(day)) {
+        if (e.start.hour < first) first = e.start.hour;
+        if (e.endHour.ceil() > last) last = e.endHour.ceil();
+      }
+    }
+
+    final grid = Container(
       decoration: BoxDecoration(
         color: ChrononColors.abyss,
         borderRadius: BorderRadius.circular(ChrononRadius.lg),
@@ -351,28 +297,19 @@ class _TimetablePageState extends State<TimetablePage> {
       ),
       child: Column(
         children: [
-          Container(
+          Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: ChrononColors.navyBorder),
-              ),
-            ),
             child: Row(
               children: [
                 const SizedBox(width: 56),
-                for (final day in _days)
+                for (final d in days)
                   Expanded(
                     child: Column(
                       children: [
-                        Text(
-                          day.$1,
-                          style: ChrononTypography.label.copyWith(
-                            color: ChrononColors.textMain,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(day.$2, style: ChrononTypography.caption),
+                        Text(_dayNames[d.weekday - 1],
+                            style: ChrononTypography.label),
+                        Text('${d.day}.${d.month}',
+                            style: ChrononTypography.caption),
                       ],
                     ),
                   ),
@@ -382,71 +319,43 @@ class _TimetablePageState extends State<TimetablePage> {
           Expanded(
             child: SingleChildScrollView(
               child: SizedBox(
-                height: 8 * hourHeight + 16,
+                height: (last - first) * hourHeight + 16,
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
                       width: 56,
-                      child: Column(
+                      child: Stack(
                         children: [
-                          for (var h = 8; h <= 16; h += 2)
-                            SizedBox(
-                              height: hourHeight * (h == 16 ? 0.5 : 2),
-                              child: Align(
-                                alignment: Alignment.topRight,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(
-                                    right: 10,
-                                    top: 4,
-                                  ),
-                                  child: Text(
-                                    '${h.toString().padLeft(2, '0')}:00',
-                                    style: ChrononTypography.caption,
-                                  ),
-                                ),
+                          for (var h = first; h <= last; h++)
+                            Positioned(
+                              top: (h - first) * hourHeight,
+                              right: 8,
+                              child: Text(
+                                '${h.toString().padLeft(2, '0')}:00',
+                                style: ChrononTypography.caption,
                               ),
                             ),
                         ],
                       ),
                     ),
-                    for (var d = 0; d < 5; d++)
+                    for (final d in days)
                       Expanded(
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              left: BorderSide(color: ChrononColors.navyBorder),
-                            ),
-                          ),
-                          child: Stack(
+                        child: LayoutBuilder(
+                          builder: (context, box) => Stack(
                             children: [
-                              for (var h = 0; h < 8; h++)
+                              for (var h = 0; h <= last - first; h++)
                                 Positioned(
                                   top: h * hourHeight,
                                   left: 0,
                                   right: 0,
                                   child: Container(
                                     height: 1,
-                                    color: ChrononColors.navyBorder.withValues(
-                                      alpha: 0.45,
-                                    ),
+                                    color: ChrononColors.navyBorder,
                                   ),
                                 ),
-                              for (final entry in entries.where(
-                                (e) => e.dayIndex == d,
-                              ))
-                                Positioned(
-                                  top: (entry.startHour - startHour) * hourHeight,
-                                  left: 6,
-                                  right: 6,
-                                  height: entry.durationHours * hourHeight - 4,
-                                  child: _ClassCard(
-                                    entry: entry,
-                                    selected: identical(entry, _selected),
-                                    onTap: () =>
-                                        setState(() => _selected = entry),
-                                  ),
-                                ),
+                              ..._placeDay(d, box.maxWidth, first.toDouble(),
+                                  hourHeight, narrow),
                             ],
                           ),
                         ),
@@ -459,10 +368,16 @@ class _TimetablePageState extends State<TimetablePage> {
         ],
       ),
     );
+
+    // On phones the week scrolls sideways rather than squeezing the columns.
+    if (!narrow || !_weekView) return grid;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(width: 56 + days.length * 140, child: grid),
+    );
   }
 
-  Widget _buildInspector() {
-    final e = _selected;
+  Widget _buildInspector(ClassEvent? e, {VoidCallback? beforeAction}) {
     return Container(
       padding: const EdgeInsets.all(ChrononSpacing.lg),
       decoration: BoxDecoration(
@@ -470,43 +385,54 @@ class _TimetablePageState extends State<TimetablePage> {
         borderRadius: BorderRadius.circular(ChrononRadius.lg),
         border: Border.all(color: ChrononColors.navyBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Szczegóły zajęć', style: ChrononTypography.title),
-          const SizedBox(height: ChrononSpacing.lg),
-          Text(
-            '${e.title} (${e.kindLabel})',
-            style: ChrononTypography.label.copyWith(
-              color: ChrononColors.textMain,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: ChrononSpacing.md),
-          _InspectorRow(icon: Icons.access_time_rounded, text: e.timeRange),
-          const SizedBox(height: ChrononSpacing.sm),
-          _InspectorRow(icon: Icons.meeting_room_outlined, text: e.room),
-          const SizedBox(height: ChrononSpacing.sm),
-          _InspectorRow(icon: Icons.person_outline_rounded, text: e.lecturer),
-          if (e.changeLog != null || e.notificationLog != null) ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: ChrononSpacing.lg),
-              child: Divider(),
-            ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Szczegóły zajęć', style: ChrononTypography.title),
+            const SizedBox(height: ChrononSpacing.lg),
+            if (e == null)
+              const Text('Wybierz zajęcia.', style: ChrononTypography.body)
+            else ...[
+              Text('${e.title} (${e.kind.label})',
+                  style: ChrononTypography.label),
+              const SizedBox(height: ChrononSpacing.md),
+              _InspectorRow(
+                  icon: Icons.access_time_rounded, text: e.timeRange),
+              const SizedBox(height: ChrononSpacing.sm),
+              _InspectorRow(icon: Icons.meeting_room_outlined, text: e.room),
+              if (e.lecturer.isNotEmpty) ...[
+                const SizedBox(height: ChrononSpacing.sm),
+                _InspectorRow(
+                    icon: Icons.person_outline_rounded, text: e.lecturer),
+              ],
+              if (_canManage) ...[
+                const SizedBox(height: ChrononSpacing.lg),
+                Wrap(
+                  spacing: ChrononSpacing.sm,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edytuj'),
+                      onPressed: () {
+                        beforeAction?.call();
+                        _edit(e);
+                      },
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Usuń'),
+                      onPressed: () {
+                        beforeAction?.call();
+                        _delete(e);
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ],
           ],
-          if (e.changeLog != null) ...[
-            _InspectorRow(
-              icon: Icons.edit_calendar_outlined,
-              text: e.changeLog!,
-            ),
-            const SizedBox(height: ChrononSpacing.md),
-          ],
-          if (e.notificationLog != null)
-            _InspectorRow(
-              icon: Icons.notifications_none_rounded,
-              text: e.notificationLog!,
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -543,17 +469,17 @@ class _ClassCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final _TimetableEntry entry;
+  final ClassEvent entry;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final badgeColor = switch (entry.kind) {
-      _ClassKind.lecture => ChrononColors.cyanAccent,
-      _ClassKind.lab => ChrononColors.success,
-      _ClassKind.exercise => ChrononColors.textMuted,
-      _ClassKind.seminar => const Color(0xFF8B5CF6),
+      ClassKind.lecture => ChrononColors.cyanAccent,
+      ClassKind.lab1 || ClassKind.lab2 => ChrononColors.success,
+      ClassKind.exercise => ChrononColors.textMuted,
+      ClassKind.seminar => const Color(0xFF8B5CF6),
     };
 
     return Material(
@@ -572,7 +498,10 @@ class _ClassCard extends StatelessWidget {
                   : ChrononColors.navyBorder,
             ),
           ),
-          child: Column(
+          // Short classes clip their content instead of overflowing.
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -597,7 +526,7 @@ class _ClassCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  entry.kindLabel,
+                  entry.kind.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -614,32 +543,8 @@ class _ClassCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: ChrononTypography.caption.copyWith(fontSize: 11),
               ),
-              if (entry.statusBadge != null) ...[
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: entry.isAlert
-                        ? ChrononColors.alertSoft
-                        : ChrononColors.warningSoft,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    entry.statusBadge!,
-                    style: TextStyle(
-                      color: entry.isAlert
-                          ? ChrononColors.alert
-                          : ChrononColors.warning,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
             ],
+          ),
           ),
         ),
       ),

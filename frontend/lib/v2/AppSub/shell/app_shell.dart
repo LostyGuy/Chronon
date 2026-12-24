@@ -137,7 +137,7 @@ class _TabBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (tab) {
       AppTab.updates => UpdatesPage(controller: services.updates),
-      AppTab.timetable => const TimetablePage(),
+      AppTab.timetable => TimetablePage(controller: services.timetable),
       AppTab.groups => const PlaceholderTabPage(
           tab: AppTab.groups,
           description: 'Your groups and subscriptions will live here.',
