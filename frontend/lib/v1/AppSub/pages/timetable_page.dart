@@ -275,160 +275,6 @@ class _TimetablePageState extends State<TimetablePage> {
                           },
                         ),
                         OutlinedButton(
-                onPressed: () async {
-                  final titleCtrl = TextEditingController(text: ev.title);
-                  final roomCtrl = TextEditingController(text: ev.room);
-                  final buildingCtrl = TextEditingController(text: ev.building);
-                  final instructorCtrl =
-                      TextEditingController(text: ev.instructor);
-                  final subgroupCtrl = TextEditingController(text: ev.subgroup);
-                  final notesCtrl = TextEditingController(text: ev.notes);
-                  var selectedType = ev.type;
-                  var selectedStatus = ev.changeStatus;
-
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => StatefulBuilder(
-                      builder: (ctx, setDialogState) => AlertDialog(
-                        title: const Text('Edytuj zajęcia'),
-                        content: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextField(
-                                controller: titleCtrl,
-                                autofocus: true,
-                                decoration:
-                                    const InputDecoration(labelText: 'Tytuł'),
-                              ),
-                              const SizedBox(height: 8),
-                              DropdownButtonFormField<ClassType>(
-                                initialValue: selectedType,
-                                decoration:
-                                    const InputDecoration(labelText: 'Typ'),
-                                items: ClassType.values
-                                    .map(
-                                      (t) => DropdownMenuItem(
-                                        value: t,
-                                        child: Text(t.name),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setDialogState(() => selectedType = v);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 8),
-                              DropdownButtonFormField<ClassChangeStatus>(
-                                initialValue: selectedStatus,
-                                decoration:
-                                    const InputDecoration(labelText: 'Status'),
-                                items: ClassChangeStatus.values
-                                    .map(
-                                      (st) => DropdownMenuItem(
-                                        value: st,
-                                        child: Text(st.name),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setDialogState(() => selectedStatus = v);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: roomCtrl,
-                                decoration:
-                                    const InputDecoration(labelText: 'Sala'),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: buildingCtrl,
-                                decoration:
-                                    const InputDecoration(labelText: 'Budynek'),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: instructorCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Prowadzący',
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: subgroupCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Podgrupa',
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: notesCtrl,
-                                decoration:
-                                    const InputDecoration(labelText: 'Notatki'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(false),
-                            child: Text(
-                              MaterialLocalizations.of(ctx).cancelButtonLabel,
-                            ),
-                          ),
-                          FilledButton(
-                            onPressed: () {
-                              if (titleCtrl.text.trim().isNotEmpty) {
-                                Navigator.of(ctx).pop(true);
-                              }
-                            },
-                            child: Text(
-                              MaterialLocalizations.of(ctx).okButtonLabel,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-
-                  final title = titleCtrl.text.trim();
-                  final room = roomCtrl.text.trim();
-                  final building = buildingCtrl.text.trim();
-                  final instructor = instructorCtrl.text.trim();
-                  final subgroup = subgroupCtrl.text.trim();
-                  final notes = notesCtrl.text.trim();
-                  titleCtrl.dispose();
-                  roomCtrl.dispose();
-                  buildingCtrl.dispose();
-                  instructorCtrl.dispose();
-                  subgroupCtrl.dispose();
-                  notesCtrl.dispose();
-                  if (confirmed != true || title.isEmpty) return;
-
-                  final updated = ev.copyWith(
-                    title: title,
-                    type: selectedType,
-                    changeStatus: selectedStatus,
-                    room: room,
-                    building: building,
-                    instructor: instructor,
-                    subgroup: subgroup.isEmpty ? 'Wszystkie' : subgroup,
-                    notes: notes,
-                  );
-                  await widget.appState.repository.updateEvent(
-                    updated,
-                    sendNotification: _sendPush,
-                  );
-                  widget.onUpdated(updated);
-                },
-                child: const Text('Edytuj'),
-              ),
-              OutlinedButton(
                           onPressed: () {
                             final now = DateTime.now();
                             setState(() {
@@ -543,121 +389,6 @@ class _TimetablePageState extends State<TimetablePage> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DayListView extends StatelessWidget {
-  const _DayListView({
-    required this.weekStart,
-    required this.selectedDayIndex,
-    required this.events,
-    required this.isPl,
-    required this.emptyLabel,
-    required this.onSelectDay,
-    required this.onTapEvent,
-  });
-
-  final DateTime weekStart;
-  final int selectedDayIndex;
-  final List<ScheduleEvent> events;
-  final bool isPl;
-  final String emptyLabel;
-  final ValueChanged<int> onSelectDay;
-  final ValueChanged<ScheduleEvent> onTapEvent;
-
-  @override
-  Widget build(BuildContext context) {
-    const daysPl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
-    const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final labels = isPl ? daysPl : daysEn;
-
-    final targetDate = weekStart.add(Duration(days: selectedDayIndex));
-    final dayEvents = events
-        .where(
-          (e) =>
-              e.start.year == targetDate.year &&
-              e.start.month == targetDate.month &&
-              e.start.day == targetDate.day,
-        )
-        .toList()
-      ..sort((a, b) => a.start.compareTo(b.start));
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(7, (i) {
-              final d = weekStart.add(Duration(days: i));
-              final selected = i == selectedDayIndex;
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: InkWell(
-                    onTap: () => onSelectDay(i),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : AppColors.card,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color:
-                              selected ? AppColors.primary : AppColors.border,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            labels[i],
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                          Text(
-                            '${d.day}',
-                            style: AppTheme.tabularTime.copyWith(
-                              fontSize: 14,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-        Expanded(
-          child: dayEvents.isEmpty
-              ? Center(
-                  child: Text(
-                    emptyLabel,
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: dayEvents.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => _ClassCard(
-                    event: dayEvents[index],
-                    isPl: isPl,
-                    onTap: () => onTapEvent(dayEvents[index]),
-                  ),
-                ),
-        ),
-      ],
     );
   }
 
@@ -852,6 +583,121 @@ class _DayListView extends StatelessWidget {
       sendNotification: widget.appState.pushEnabled,
     );
     await _loadData();
+  }
+}
+
+class _DayListView extends StatelessWidget {
+  const _DayListView({
+    required this.weekStart,
+    required this.selectedDayIndex,
+    required this.events,
+    required this.isPl,
+    required this.emptyLabel,
+    required this.onSelectDay,
+    required this.onTapEvent,
+  });
+
+  final DateTime weekStart;
+  final int selectedDayIndex;
+  final List<ScheduleEvent> events;
+  final bool isPl;
+  final String emptyLabel;
+  final ValueChanged<int> onSelectDay;
+  final ValueChanged<ScheduleEvent> onTapEvent;
+
+  @override
+  Widget build(BuildContext context) {
+    const daysPl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
+    const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final labels = isPl ? daysPl : daysEn;
+
+    final targetDate = weekStart.add(Duration(days: selectedDayIndex));
+    final dayEvents = events
+        .where(
+          (e) =>
+              e.start.year == targetDate.year &&
+              e.start.month == targetDate.month &&
+              e.start.day == targetDate.day,
+        )
+        .toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(7, (i) {
+              final d = weekStart.add(Duration(days: i));
+              final selected = i == selectedDayIndex;
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: InkWell(
+                    onTap: () => onSelectDay(i),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.primary : AppColors.card,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color:
+                              selected ? AppColors.primary : AppColors.border,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            labels[i],
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: selected
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            '${d.day}',
+                            style: AppTheme.tabularTime.copyWith(
+                              fontSize: 14,
+                              color: selected
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        Expanded(
+          child: dayEvents.isEmpty
+              ? Center(
+                  child: Text(
+                    emptyLabel,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: dayEvents.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => _ClassCard(
+                    event: dayEvents[index],
+                    isPl: isPl,
+                    onTap: () => onTapEvent(dayEvents[index]),
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 }
 
@@ -1592,198 +1438,5 @@ class _EventInspectorState extends State<_EventInspector> {
         ],
       ],
     );
-  }
-
-  Future<void> _showCreateScheduleDialog(BuildContext context) async {
-    final nameCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Dodaj plan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Nazwa planu'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: descCtrl,
-              decoration: const InputDecoration(labelText: 'Opis / uczelnia'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isNotEmpty) {
-                Navigator.of(ctx).pop(true);
-              }
-            },
-            child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
-          ),
-        ],
-      ),
-    );
-    final name = nameCtrl.text.trim();
-    final desc = descCtrl.text.trim();
-    nameCtrl.dispose();
-    descCtrl.dispose();
-    if (confirmed != true || name.isEmpty) return;
-    final created = await widget.appState.repository.createSchedule(name, desc);
-    widget.appState.setActiveGroup(created.id);
-    await _loadData();
-  }
-
-  Future<void> _confirmLeaveSchedule(
-    BuildContext context,
-    String groupId,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Opuść plan'),
-        content: const Text('Czy na pewno chcesz opuścić wybrany plan?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    await widget.appState.repository.leaveSchedule(groupId);
-    widget.appState.setActiveGroup('__all__');
-    await _loadData();
-  }
-
-  Future<void> _showCreateEventDialog(BuildContext context) async {
-    final titleCtrl = TextEditingController();
-    final roomCtrl = TextEditingController();
-    final buildingCtrl = TextEditingController();
-    final instructorCtrl = TextEditingController();
-    final subgroupCtrl = TextEditingController(text: 'Wszystkie');
-    final notesCtrl = TextEditingController();
-    var selectedType = ClassType.lecture;
-    final targetGroupId = widget.appState.activeGroupId == '__all__'
-        ? (_groups.isNotEmpty ? _groups.first.id : '')
-        : widget.appState.activeGroupId;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Dodaj zajęcia'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleCtrl,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Tytuł'),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<ClassType>(
-                  initialValue: selectedType,
-                  decoration: const InputDecoration(labelText: 'Typ'),
-                  items: ClassType.values
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t.name)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => selectedType = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: roomCtrl,
-                  decoration: const InputDecoration(labelText: 'Sala'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: buildingCtrl,
-                  decoration: const InputDecoration(labelText: 'Budynek'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: instructorCtrl,
-                  decoration: const InputDecoration(labelText: 'Prowadzący'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: subgroupCtrl,
-                  decoration: const InputDecoration(labelText: 'Podgrupa'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: notesCtrl,
-                  decoration: const InputDecoration(labelText: 'Notatki'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (titleCtrl.text.trim().isNotEmpty) {
-                  Navigator.of(ctx).pop(true);
-                }
-              },
-              child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    final title = titleCtrl.text.trim();
-    final room = roomCtrl.text.trim();
-    final building = buildingCtrl.text.trim();
-    final instructor = instructorCtrl.text.trim();
-    final subgroup = subgroupCtrl.text.trim();
-    final notes = notesCtrl.text.trim();
-    titleCtrl.dispose();
-    roomCtrl.dispose();
-    buildingCtrl.dispose();
-    instructorCtrl.dispose();
-    subgroupCtrl.dispose();
-    notesCtrl.dispose();
-    if (confirmed != true || title.isEmpty || targetGroupId.isEmpty) return;
-
-    final start = _weekStart.add(Duration(days: _selectedDayIndex, hours: 8));
-    final created = ScheduleEvent(
-      id: 'ev-${DateTime.now().millisecondsSinceEpoch}',
-      groupId: targetGroupId,
-      title: title,
-      type: selectedType,
-      subgroup: subgroup.isEmpty ? 'Wszystkie' : subgroup,
-      start: start,
-      end: start.add(const Duration(minutes: 90)),
-      room: room,
-      building: building,
-      instructor: instructor,
-      notes: notes,
-    );
-    await widget.appState.repository.createEvent(
-      created,
-      sendNotification: widget.appState.pushEnabled,
-    );
-    await _loadData();
   }
 }

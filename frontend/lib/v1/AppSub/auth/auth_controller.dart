@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:chronon/v1/Shared/auth/token_store.dart';
 import 'package:chronon/v1/Shared/network/api_client.dart';
 import 'package:chronon/v1/AppSub/auth/auth_repository.dart';
 
@@ -19,10 +20,12 @@ class AuthController extends ChangeNotifier {
   final AuthRepository _repository;
 
   AuthStatus _status = AuthStatus.unknown;
+  AuthTokens? _tokens;
   String? _error;
   bool _busy = false;
 
   AuthStatus get status => _status;
+  AuthTokens? get session => _tokens;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
 
   /// True while a login request is running.
@@ -33,8 +36,8 @@ class AuthController extends ChangeNotifier {
 
   /// Called once at start-up.
   Future<void> restoreSession() async {
-    final tokens = await _repository.restore();
-    _status = tokens == null
+    _tokens = await _repository.restore();
+    _status = _tokens == null
         ? AuthStatus.unauthenticated
         : AuthStatus.authenticated;
     notifyListeners();
@@ -48,6 +51,7 @@ class AuthController extends ChangeNotifier {
 
     try {
       await _repository.login(email: email, password: password);
+      _tokens = await _repository.restore();
       _status = AuthStatus.authenticated;
       return true;
     } on ApiException catch (e) {
@@ -64,6 +68,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> logout() async {
     await _repository.logout();
+    _tokens = null;
     _error = null;
     _status = AuthStatus.unauthenticated;
     notifyListeners();
@@ -73,6 +78,7 @@ class AuthController extends ChangeNotifier {
   void expireSession() {
     if (_status != AuthStatus.authenticated) return;
     unawaited(_repository.clearLocal());
+    _tokens = null;
     _error = 'Your session has expired. Sign in again.';
     _status = AuthStatus.unauthenticated;
     notifyListeners();
