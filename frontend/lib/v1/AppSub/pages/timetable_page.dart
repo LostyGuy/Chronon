@@ -842,8 +842,8 @@ class _EventInspectorState extends State<_EventInspector> {
                       content: TextField(
                         controller: controller,
                         autofocus: true,
-                        decoration: InputDecoration(
-                          labelText: s.room,
+                        decoration: const InputDecoration(
+                          labelText: 'Sala',
                         ),
                       ),
                       actions: [
