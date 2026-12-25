@@ -32,7 +32,7 @@ class EventCreationSchema(BaseModel):
             max_length= 255
         )
     ]
-    created_by: Optional[PositiveInt]
+    created_by: Optional[PositiveInt] = None
     
 class EventDetailsSchema(BaseModel):
     schedule_id: PositiveInt
@@ -48,22 +48,22 @@ class EventUpdateSchema(BaseModel):
             max_length= 255,
             
         )
-    ]]
+    ]] = None
     description: Optional[Annotated[
         str,
         StringConstraints(
             min_length= 1,
             max_length= 255
         )
-    ]]
-    start_at: Optional[dt.datetime]
-    end_at: Optional[dt.datetime]
-    color_id: Optional[PositiveInt]
-    is_repeating: Optional[bool]
+    ]] = None
+    start_at: Optional[dt.datetime] = None
+    end_at: Optional[dt.datetime] = None
+    color_id: Optional[PositiveInt] = None
+    is_repeating: Optional[bool] = None
     repeat_pattern: Optional[Annotated[
         str,
         StringConstraints(
             min_length= 1,
             max_length= 255
         )
-    ]]
+    ]] = None

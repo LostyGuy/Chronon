@@ -174,7 +174,6 @@ def test_revoke_all_refresh_tokens(db_session):
             models.RefreshToken.refresh_token_id
         ).where(
             models.RefreshToken.user_id == Toms_id,
-            models.RefreshToken.is_revoked == False,
         )
     ).scalars().all()
     

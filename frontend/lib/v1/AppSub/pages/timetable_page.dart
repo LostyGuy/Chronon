@@ -17,10 +17,18 @@ class _TimetablePageState extends State<TimetablePage> {
   late DateTime _weekStart;
   late int _selectedDayIndex; // 0 = Mon .. 6 = Sun
   bool? _forceWeekView;
-  ScheduleEvent? _selectedEvent;
+  String? _selectedEventId;
+  ScheduleEvent? get _selectedEvent {
+    if (_selectedEventId == null) return null;
+    for (final e in _events) {
+      if (e.id == _selectedEventId) return e;
+    }
+    return null;
+  }
   List<ScheduleGroup> _groups = [];
   List<ScheduleEvent> _events = [];
   bool _loading = true;
+  String? _loadedGroupId;
 
   @override
   void initState() {
@@ -29,10 +37,24 @@ class _TimetablePageState extends State<TimetablePage> {
     _weekStart = DateTime(now.year, now.month, now.day)
         .subtract(Duration(days: now.weekday - 1));
     _selectedDayIndex = now.weekday - 1;
+    widget.appState.addListener(_onAppStateChanged);
     _loadData();
   }
 
+  @override
+  void dispose() {
+    widget.appState.removeListener(_onAppStateChanged);
+    super.dispose();
+  }
+
+  void _onAppStateChanged() {
+    if (widget.appState.activeGroupId != _loadedGroupId) {
+      _loadData();
+    }
+  }
+
   Future<void> _loadData() async {
+    _loadedGroupId = widget.appState.activeGroupId;
     setState(() => _loading = true);
     try {
       final groups = await widget.appState.repository.fetchGroups();
@@ -107,7 +129,7 @@ class _TimetablePageState extends State<TimetablePage> {
         ),
       );
     } else {
-      setState(() => _selectedEvent = event);
+      setState(() => _selectedEventId = event.id);
     }
   }
 
@@ -182,7 +204,6 @@ class _TimetablePageState extends State<TimetablePage> {
                           onChanged: (id) {
                             if (id != null) {
                               widget.appState.setActiveGroup(id);
-                              _loadData();
                             }
                           },
                         ),
@@ -310,14 +331,14 @@ class _TimetablePageState extends State<TimetablePage> {
                                 event: _selectedEvent!,
                                 canEdit: _canEdit,
                                 onClose: () =>
-                                    setState(() => _selectedEvent = null),
+                                    setState(() => _selectedEventId = null),
                                 onUpdated: (updated) {
                                   setState(() {
                                     final idx = _events.indexWhere(
                                       (e) => e.id == updated.id,
                                     );
                                     if (idx != -1) _events[idx] = updated;
-                                    _selectedEvent = updated;
+                                    _selectedEventId = updated.id;
                                   });
                                 },
                               ),
@@ -542,9 +563,12 @@ class _WeekTimeGrid extends StatelessWidget {
                               right: 0,
                               child: const Divider(height: 1, thickness: 1),
                             ),
-                          for (final ev in events.where(
-                            (e) => e.start.weekday - 1 == day,
-                          ))
+                          for (final ev in events.where((e) {
+                            final colDate = weekStart.add(Duration(days: day));
+                            return e.start.year == colDate.year &&
+                                e.start.month == colDate.month &&
+                                e.start.day == colDate.day;
+                          }))
                             Positioned(
                               top: ((ev.start.hour - _startHour) * 60 +
                                       ev.start.minute) *
@@ -810,8 +834,39 @@ class _EventInspectorState extends State<_EventInspector> {
             children: [
               OutlinedButton(
                 onPressed: () async {
+                  final controller = TextEditingController(text: ev.room);
+                  final newRoom = await showDialog<String>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(s.changeRoom),
+                      content: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          labelText: s.room,
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            final trimmed = controller.text.trim();
+                            if (trimmed.isNotEmpty) {
+                              Navigator.of(ctx).pop(trimmed);
+                            }
+                          },
+                          child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+                        ),
+                      ],
+                    ),
+                  );
+                  controller.dispose();
+                  if (newRoom == null || newRoom.isEmpty) return;
                   final updated = ev.copyWith(
-                    room: 'Sala 118 (zmiana)',
+                    room: newRoom,
                     changeStatus: ClassChangeStatus.roomChanged,
                   );
                   await widget.appState.repository.updateEvent(

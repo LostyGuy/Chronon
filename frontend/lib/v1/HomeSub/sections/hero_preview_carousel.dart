@@ -103,8 +103,14 @@ class _HeroPreviewCarouselState extends State<HeroPreviewCarousel> {
                     return Image.asset(
                       slide.assetPath,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) =>
-                          _FallbackPreviewCard(slide: slide),
+                      errorBuilder: (_, _, _) => FittedBox(
+                        fit: BoxFit.contain,
+                        child: SizedBox(
+                          width: 640,
+                          height: 380,
+                          child: _FallbackPreviewCard(slide: slide),
+                        ),
+                      ),
                     );
                   },
                 ),

@@ -11,7 +11,7 @@ from backend.security.v1.user_access import require_role
 router = APIRouter()
 
 @router.post("/generate_invite_code", response_class=JSONResponse)
-async def invite_code(data: Invite_Creation, user: models.User = Depends(require_role(2)), db_session: Session = Depends(get_db)) -> JSONResponse:
+async def invite_code(data: Invite_Creation, user: models.User = Depends(require_role(1,2)), db_session: Session = Depends(get_db)) -> JSONResponse:
     """
 
     """

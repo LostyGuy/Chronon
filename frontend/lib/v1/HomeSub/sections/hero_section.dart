@@ -58,7 +58,7 @@ class HeroSection extends StatelessWidget {
               onPressed: () => showTesterEnrollmentDialog(context),
             ),
             ChrononButton(
-              label: 'Zobacz demo →',
+              label: 'Otwórz aplikację →',
               variant: ChrononButtonVariant.secondary,
               onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
             ),

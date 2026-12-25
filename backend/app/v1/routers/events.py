@@ -115,6 +115,26 @@ async def update_event_data(
                 status_code= status.HTTP_403_FORBIDDEN,
                 detail= "You do not have permission to modify this schedule",
             )
+
+    if all(
+        getattr(event_details, field) is None
+        for field in (
+            "title",
+            "description",
+            "start_at",
+            "end_at",
+            "color_id",
+            "is_repeating",
+            "repeat_pattern",
+        )
+    ):
+        return JSONResponse(
+            content={
+                "details": "No fields to update",
+                "status": "Failure",
+            },
+            status_code=400,
+        )
     
     is_success = update_event(
         event_id= event_details.event_id,
