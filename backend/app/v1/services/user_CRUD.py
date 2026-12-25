@@ -19,6 +19,7 @@ def user_register(name: str, surname: str, username: str, email: str, password: 
             hashed_password = hash_password(password),
             role_id = 2,
             policy_agreement = policy_agreement,
+            is_active = True,
         )
         db_session.add(new_user)
         db_session.commit()
