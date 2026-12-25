@@ -18,8 +18,7 @@ TEST_DATABASE_URL = "postgresql://postgres:postgres@localhost:15432/postgres"
 EXISTING_USERS = [
         {
         "email": "johndoe@mail.com",
-        # "password": "to_be_hashed",
-        "password": "",
+        "password": "to_be_hashed",
         "device_name": "windows10",
         "ip_address": "255.255.255.254",
     },

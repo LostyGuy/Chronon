@@ -1,15 +1,34 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status, HTTPException
 from fastapi.responses import JSONResponse
+
+from sqlalchemy import select, join
 from sqlalchemy.orm import Session
 
-from backend.connection.v1.connection import get_db
+#----
+
 from backend.app.v1.schemas.events import EventCreationSchema, EventDetailsSchema, EventUpdateSchema
 from backend.app.v1.services import add_event, read_event, update_event, delete_event
+
+import backend.connection.v1.models as models
+from backend.connection.v1.connection import get_db
+
+from backend.security.v1.user_access import require_role
+from backend.security.v1.event_access import can_manage_events
 
 router = APIRouter()
 
 @router.post("/create", response_class= JSONResponse)
-async def create_event(event_details: EventCreationSchema, db_session: Session = Depends(get_db)) -> JSONResponse:
+async def create_event(
+    event_details: EventCreationSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "You do not have permission to modify this schedule",
+        )
     
     new_event = add_event(
         schedule_id= event_details.schedule_id,
@@ -20,7 +39,7 @@ async def create_event(event_details: EventCreationSchema, db_session: Session =
         color_id= event_details.color_id,
         is_repeating= event_details.is_repeating,
         repeat_pattern= event_details.repeat_pattern,
-        created_by= event_details.created_by,
+        created_by= user.user_id,
         db_session= db_session
     )
     
@@ -40,7 +59,17 @@ async def create_event(event_details: EventCreationSchema, db_session: Session =
         )
         
 @router.get("/read", response_class= JSONResponse)
-async def read_event_data(event_details: EventDetailsSchema , db_session: Session = Depends(get_db)) -> JSONResponse:
+async def read_event_data(
+    event_details: EventDetailsSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "You do not have permission to modify this schedule",
+        )
     
     event_data = read_event(
         schedule_id= event_details.schedule_id,
@@ -75,7 +104,37 @@ async def read_event_data(event_details: EventDetailsSchema , db_session: Sessio
         )
         
 @router.patch("/update", response_class= JSONResponse)
-async def update_event_data(event_details: EventUpdateSchema, db_session: Session = Depends(get_db)) -> JSONResponse:
+async def update_event_data(
+    event_details: EventUpdateSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+            raise HTTPException(
+                status_code= status.HTTP_403_FORBIDDEN,
+                detail= "You do not have permission to modify this schedule",
+            )
+
+    if all(
+        getattr(event_details, field) is None
+        for field in (
+            "title",
+            "description",
+            "start_at",
+            "end_at",
+            "color_id",
+            "is_repeating",
+            "repeat_pattern",
+        )
+    ):
+        return JSONResponse(
+            content={
+                "details": "No fields to update",
+                "status": "Failure",
+            },
+            status_code=400,
+        )
     
     is_success = update_event(
         event_id= event_details.event_id,
@@ -108,7 +167,17 @@ async def update_event_data(event_details: EventUpdateSchema, db_session: Sessio
         )
 
 @router.post("/delete", response_class= JSONResponse)
-async def delete_event_data(event_details: EventDetailsSchema, db_session: Session = Depends(get_db)) -> JSONResponse:
+async def delete_event_data(
+    event_details: EventDetailsSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "You do not have permission to modify this schedule",
+        )
     
     event_data = delete_event(
         event_id= event_details.event_id,
@@ -122,7 +191,7 @@ async def delete_event_data(event_details: EventDetailsSchema, db_session: Sessi
                 "details": "Event Deleted Successfully",
                 "status": "Success"
             },
-            status_code= 400
+            status_code= status.HTTP_200_OK
         )
     else:
         return JSONResponse(
@@ -130,5 +199,5 @@ async def delete_event_data(event_details: EventDetailsSchema, db_session: Sessi
                 "details": "Event Deletion Failed",
                 "status": "Failure"
             },
-            status_code= 404
+            status_code= status.HTTP_404_NOT_FOUND
         )

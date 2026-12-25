@@ -23,3 +23,23 @@ class LogoutRequest(BaseModel):
             max_length=128
         )
     ]
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+class PasswordResetConfirm(BaseModel):
+    token: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=10,
+        )
+    ]
+    new_password: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=5,
+            max_length=255,
+        )
+    ]

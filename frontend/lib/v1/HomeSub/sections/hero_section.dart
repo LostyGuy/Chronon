@@ -7,8 +7,8 @@ import 'package:chronon/v1/Shared/theme/chronon_tokens.dart';
 import 'package:chronon/v1/Shared/theme/chronon_typography.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_button.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_section.dart';
-import 'package:chronon/v1/Shared/widgets/chronon_table.dart';
 import 'package:chronon/v1/Shared/utils/testers_count.dart';
+import 'package:chronon/v1/HomeSub/sections/hero_preview_carousel.dart';
 import 'package:chronon/v1/HomeSub/sections/tester_enrollment_dialog.dart';
 
 /// Headline, the two calls to action, and a preview of the feed the product
@@ -18,11 +18,20 @@ class HeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = ChrononBreakpoints.isNarrow(context);
+    final narrow = MediaQuery.sizeOf(context).width < 900;
 
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          '22 testerów beta • 8 uczelni • 4 miasta',
+          style: ChrononTypography.caption.copyWith(
+            color: ChrononColors.cyanBright,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
+          ),
+        ),
+        const SizedBox(height: ChrononSpacing.sm),
         Text(
           'One timetable. Always the current one.',
           style: ChrononTypography.displayFor(context),
@@ -43,22 +52,17 @@ class HeroSection extends StatelessWidget {
           runSpacing: ChrononSpacing.md,
           children: [
             ChrononButton(
-              label: 'Join tester program',
+              label: 'Dołącz do bety',
               icon: Icons.how_to_reg_rounded,
               variant: ChrononButtonVariant.primary,
               onPressed: () => showTesterEnrollmentDialog(context),
             ),
-            // ChrononButton(
-            //   label: 'Open Chronon',
-            //   icon: Icons.login_rounded,
-            //   onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
-            // ),
-            const _RegisteredTestersButton(),
             ChrononButton(
-              label: 'Collaborate with us',
+              label: 'Otwórz aplikację →',
               variant: ChrononButtonVariant.secondary,
-              onPressed: () => ChrononLinks.open(ChrononConfig.collabUrl),
+              onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
             ),
+            const _RegisteredTestersButton(),
           ],
         ),
       ],
@@ -74,7 +78,10 @@ class HeroSection extends StatelessWidget {
               children: [
                 copy,
                 const SizedBox(height: ChrononSpacing.xl),
-                const _UpdatesPreview(),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: HeroPreviewCarousel(),
+                ),
               ],
             )
           : Row(
@@ -82,77 +89,9 @@ class HeroSection extends StatelessWidget {
               children: [
                 Expanded(flex: 5, child: copy),
                 const SizedBox(width: ChrononSpacing.xxl),
-                const Expanded(flex: 6, child: _UpdatesPreview()),
+                const Expanded(flex: 6, child: HeroPreviewCarousel()),
               ],
             ),
-    );
-  }
-}
-
-/// A static sample of the app's Updates tab, drawn with the same
-/// [ChrononTable] the app uses.
-class _UpdatesPreview extends StatelessWidget {
-  const _UpdatesPreview();
-
-  static const TextStyle _muted = TextStyle(color: ChrononColors.textMuted);
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Text('Updates', style: ChrononTypography.title),
-            const SizedBox(width: ChrononSpacing.sm + 2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: ChrononColors.cyanSoft,
-                borderRadius: BorderRadius.circular(ChrononRadius.pill),
-                border: Border.all(color: ChrononColors.cyanLine),
-              ),
-              child: Text(
-                'Sample data',
-                style: ChrononTypography.caption.copyWith(
-                  color: ChrononColors.cyanBright,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: ChrononSpacing.md - 4),
-        ChrononTable(
-          columns: const [
-            ChrononTableColumn(label: 'When', flex: 3),
-            ChrononTableColumn(label: 'Update', flex: 8),
-            ChrononTableColumn(label: 'Group', flex: 2, hideOnCompact: true),
-          ],
-          rows: const [
-            [
-              Text('Today, 08:12', style: _muted),
-              Text('Mathematical Analysis moves to room 112 (was 204)'),
-              Text('CS-2', style: _muted),
-            ],
-            [
-              Text('Yesterday, 17:40', style: _muted),
-              Text('Friday’s physics lab is cancelled'),
-              Text('CS-2', style: _muted),
-            ],
-            [
-              Text('Mon, 09:05', style: _muted),
-              Text('Programming lecture starts at 10:15 instead of 9:45'),
-              Text('CS-1', style: _muted),
-            ],
-            [
-              Text('Mon, 07:30', style: _muted),
-              Text('Seminar swapped with Thursday’s, same room'),
-              Text('CS-1', style: _muted),
-            ],
-          ],
-        ),
-      ],
     );
   }
 }

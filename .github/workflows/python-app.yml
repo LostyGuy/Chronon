@@ -16,10 +16,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Set up Python 3.10
+    - name: Set up Python 3.12
       uses: actions/setup-python@v3
       with:
-        python-version: "3.10"
+        python-version: "3.12"
 
     - name: Install dependencies
       run: |
@@ -47,5 +47,6 @@ jobs:
         ALGORITHM: HS512
         DATABASE_URL: postgresql://postgres:postgres@localhost:15432/postgres
         HASH_SALT: p7K5wN3mX9r2bV6tQ1z8fG4jL0eC5vYd
+        PASSWORD_PEPPER: test_only_pepper_p7K5wN3mX9r2bV6t
         SECRET_KEY: 8xM2qB9vK1fL6tZ4wP3nG7jR0eC5sY2b
         
