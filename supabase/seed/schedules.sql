@@ -1,5 +1,4 @@
 insert into schedules (
-    schedule_id,
     name, 
     description, 
     status, 
@@ -7,4 +6,4 @@ insert into schedules (
     created_by
 )
 values 
-    (1, 'Default Name', 'Default Desc', '', 1, 1)
+    ('Default Name', 'Default Desc', '', 1, 1)

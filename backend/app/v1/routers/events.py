@@ -1,0 +1,183 @@
+from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi.responses import JSONResponse
+
+from sqlalchemy import select, join
+from sqlalchemy.orm import Session
+
+#----
+
+from backend.app.v1.schemas.events import EventCreationSchema, EventDetailsSchema, EventUpdateSchema
+from backend.app.v1.services import add_event, read_event, update_event, delete_event
+
+import backend.connection.v1.models as models
+from backend.connection.v1.connection import get_db
+
+from backend.security.v1.user_access import require_role
+from backend.security.v1.event_access import can_manage_events
+
+router = APIRouter()
+
+@router.post("/create", response_class= JSONResponse)
+async def create_event(
+    event_details: EventCreationSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "You do not have permission to modify this schedule",
+        )
+    
+    new_event = add_event(
+        schedule_id= event_details.schedule_id,
+        title= event_details.title,
+        description= event_details.description,
+        start_at= event_details.start_at,
+        end_at= event_details.end_at,
+        color_id= event_details.color_id,
+        is_repeating= event_details.is_repeating,
+        repeat_pattern= event_details.repeat_pattern,
+        created_by= user.user_id,
+        db_session= db_session
+    )
+    
+    if new_event is True:
+        return JSONResponse(
+            content= {
+                "details": "Event Created Successfully"
+            },
+            status_code= 201
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "details": "Event Creation Failed"
+            },
+            status_code= 400
+        )
+        
+@router.get("/read", response_class= JSONResponse)
+async def read_event_data(
+    event_details: EventDetailsSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "You do not have permission to modify this schedule",
+        )
+    
+    event_data = read_event(
+        schedule_id= event_details.schedule_id,
+        event_id= event_details.event_id,
+        db_session= db_session,
+    )
+    
+    if event_data is not None:
+        return JSONResponse(
+            content= {
+                "event_data": {
+                    "title": event_data.title,
+                    "description": event_data.description,
+                    "start_at": event_data.start_at.isoformat(),
+                    "end_at": event_data.end_at.isoformat(),
+                    "color_id": event_data.color_id,
+                    "is_repeating": event_data.is_repeating,
+                    "repeat_pattern": event_data.repeat_pattern,
+                    "created_by": event_data.created_by
+                },
+                "status": "Success"
+            },
+            status_code= 200
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "event_data": {},
+                "status": "Failure"
+            },
+            status_code= 404
+        )
+        
+@router.patch("/update", response_class= JSONResponse)
+async def update_event_data(
+    event_details: EventUpdateSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+            raise HTTPException(
+                status_code= status.HTTP_403_FORBIDDEN,
+                detail= "You do not have permission to modify this schedule",
+            )
+    
+    is_success = update_event(
+        event_id= event_details.event_id,
+        schedule_id= event_details.schedule_id,
+        title= event_details.title,
+        description= event_details.description,
+        start_at= event_details.start_at,
+        end_at= event_details.end_at,
+        color_id= event_details.color_id,
+        is_repeating= event_details.is_repeating,
+        repeat_pattern= event_details.repeat_pattern,
+        db_session= db_session
+    )
+    
+    if is_success is True:
+        return JSONResponse(
+            content= {
+                "details": "Event Update Successfull",
+                "status": "Success"
+            },
+            status_code= 201
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "details": "Event Update Failed",
+                "status": "Failure"
+            },
+            status_code= 400
+        )
+
+@router.post("/delete", response_class= JSONResponse)
+async def delete_event_data(
+    event_details: EventDetailsSchema, 
+    db_session: Session = Depends(get_db), 
+    user: models.User = Depends(require_role(1, 2))
+) -> JSONResponse:
+    
+    if can_manage_events(user, event_details, db_session) == False:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "You do not have permission to modify this schedule",
+        )
+    
+    event_data = delete_event(
+        event_id= event_details.event_id,
+        schedule_id= event_details.schedule_id,
+        db_session= db_session
+    )
+    
+    if event_data is True:
+        return JSONResponse(
+            content= {
+                "details": "Event Deleted Successfully",
+                "status": "Success"
+            },
+            status_code= status.HTTP_200_OK
+        )
+    else:
+        return JSONResponse(
+            content= {
+                "details": "Event Deletion Failed",
+                "status": "Failure"
+            },
+            status_code= status.HTTP_404_NOT_FOUND
+        )
