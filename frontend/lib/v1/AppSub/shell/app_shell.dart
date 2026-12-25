@@ -4,7 +4,9 @@ import 'package:chronon/v1/Shared/theme/chronon_tokens.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_logo.dart';
 import 'package:chronon/v1/AppSub/app_services.dart';
 import 'package:chronon/v1/AppSub/data/app_state.dart';
+import 'package:chronon/v1/AppSub/data/schedule_repository.dart';
 import 'package:chronon/v1/AppSub/pages/timetable_page.dart';
+import 'package:chronon/v1/Shared/config/chronon_config.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
 import 'package:chronon/v1/AppSub/shell/placeholder_tab_page.dart';
 import 'package:chronon/v1/AppSub/updates/updates_page.dart';
@@ -138,7 +140,14 @@ class _TabBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (tab) {
       AppTab.updates => UpdatesPage(controller: services.updates),
-      AppTab.timetable => TimetablePage(appState: AppState()),
+      AppTab.timetable => TimetablePage(
+          appState: AppState(
+            repository: ApiScheduleRepository(
+              baseUrl: ChrononConfig.apiBaseUrl,
+              authToken: services.auth.session?.accessToken ?? '',
+            ),
+          ),
+        ),
       AppTab.groups => const PlaceholderTabPage(
           tab: AppTab.groups,
           description: 'Your groups and subscriptions will live here.',

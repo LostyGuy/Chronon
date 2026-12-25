@@ -17,6 +17,8 @@ abstract class ScheduleRepository {
     ScheduleEvent event, {
     bool sendNotification = true,
   });
+  Future<ScheduleGroup> createSchedule(String name, String description);
+  Future<void> leaveSchedule(String groupId);
 }
 
 /// Offline/demo repository with realistic Polish university schedule data
@@ -234,6 +236,25 @@ class MockScheduleRepository implements ScheduleRepository {
     _events.add(event);
     return event;
   }
+
+  @override
+  Future<ScheduleGroup> createSchedule(String name, String description) async {
+    final group = ScheduleGroup(
+      id: 'grp-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      university: description,
+      inviteCode: '',
+      subgroups: const ['Wszystkie'],
+    );
+    _groups.add(group);
+    return group;
+  }
+
+  @override
+  Future<void> leaveSchedule(String groupId) async {
+    _groups.removeWhere((g) => g.id == groupId);
+    _events.removeWhere((e) => e.groupId == groupId);
+  }
 }
 
 /// Live FastAPI `/api/v1/...` repository using `Authorization: Bearer <token>`.
@@ -406,5 +427,36 @@ class ApiScheduleRepository implements ScheduleRepository {
       instructor: (map['instructor'] as String?) ?? '',
       notes: (map['notes'] as String?) ?? '',
     );
+  }
+
+  @override
+  Future<ScheduleGroup> createSchedule(String name, String description) async {
+    final res = await _client.post(
+      Uri.parse('$baseUrl/api/v1/schedules/create'),
+      headers: _headers,
+      body: jsonEncode({'name': name, 'description': description}),
+    );
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      throw Exception('Failed to create schedule (${res.statusCode})');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return ScheduleGroup(
+      id: (data['id'] as String?) ?? '',
+      name: (data['name'] as String?) ?? name,
+      university: (data['description'] as String?) ?? description,
+      inviteCode: (data['invite_code'] as String?) ?? '',
+      subgroups: const ['Wszystkie'],
+    );
+  }
+
+  @override
+  Future<void> leaveSchedule(String groupId) async {
+    final res = await _client.post(
+      Uri.parse('$baseUrl/api/v1/groups/$groupId/leave'),
+      headers: _headers,
+    );
+    if (res.statusCode != 200 && res.statusCode != 204) {
+      throw Exception('Failed to leave schedule (${res.statusCode})');
+    }
   }
 }
