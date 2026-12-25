@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:chronon/v1/Shared/theme/chronon_tokens.dart';
 import 'package:chronon/v1/Shared/widgets/chronon_logo.dart';
 import 'package:chronon/v1/AppSub/app_services.dart';
+import 'package:chronon/v1/AppSub/data/app_state.dart';
+import 'package:chronon/v1/AppSub/pages/timetable_page.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
 import 'package:chronon/v1/AppSub/shell/placeholder_tab_page.dart';
 import 'package:chronon/v1/AppSub/updates/updates_page.dart';
@@ -136,11 +138,7 @@ class _TabBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (tab) {
       AppTab.updates => UpdatesPage(controller: services.updates),
-      AppTab.timetable => const PlaceholderTabPage(
-          tab: AppTab.timetable,
-          description:
-              'The day and week grid, with subgroup filters, will live here.',
-        ),
+      AppTab.timetable => TimetablePage(appState: AppState()),
       AppTab.groups => const PlaceholderTabPage(
           tab: AppTab.groups,
           description: 'Your groups and subscriptions will live here.',

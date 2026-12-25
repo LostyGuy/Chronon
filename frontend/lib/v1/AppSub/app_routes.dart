@@ -15,8 +15,8 @@ class AppRoutes {
 
   final AppServices _services;
 
-  /// Where signed-in users land. Switch to [AppTab.timetable] once it is built.
-  static const AppTab defaultTab = AppTab.updates;
+  /// Where signed-in users land.
+  static const AppTab defaultTab = AppTab.timetable;
 
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final tab = AppTab.fromPath(settings.name) ?? defaultTab;
