@@ -23,21 +23,10 @@ class ChrononLogo extends StatelessWidget {
     final mark = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: ChrononColors.brandGradient,
-        borderRadius: radius,
-        boxShadow: const [
-          BoxShadow(
-            color: ChrononColors.glow,
-            blurRadius: 14,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
       child: Icon(
-        Icons.calendar_month_rounded,
+        Icons.calendar_today_outlined,
         color: ChrononColors.textMain,
-        size: size * 0.55,
+        size: size * 0.75,
       ),
     );
 

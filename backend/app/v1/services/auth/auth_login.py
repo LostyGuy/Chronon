@@ -94,3 +94,4 @@ def user_log_out(db_session, raw_refresh_token: str | None = None) -> bool:
     )
     db_session.commit()
     return True
+

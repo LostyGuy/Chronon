@@ -50,6 +50,27 @@ class ApiClient {
   }) =>
       _send('POST', path, body: body, authenticated: authenticated);
 
+  Future<dynamic> put(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+  }) =>
+      _send('PUT', path, body: body, authenticated: authenticated);
+
+  Future<dynamic> patch(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+  }) =>
+      _send('PATCH', path, body: body, authenticated: authenticated);
+
+  Future<dynamic> delete(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+  }) =>
+      _send('DELETE', path, body: body, authenticated: authenticated);
+
   Future<dynamic> _send(
     String method,
     String path, {
@@ -60,27 +81,16 @@ class ApiClient {
       '${ChrononConfig.apiBaseUrl}${ChrononConfig.apiPrefix}$path',
     );
 
-    final request = http.Request(method, uri)
-      ..headers['Accept'] = 'application/json';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
-    }
-    if (authenticated) {
-      final token = _tokens.current?.accessToken;
-      if (token != null) request.headers['Authorization'] = 'Bearer $token';
-    }
+    final token = authenticated ? _tokens.current?.accessToken : null;
+    var response = await _perform(method, uri, body, token);
 
-    final http.Response response;
-    try {
-      final streamed = await _client.send(request).timeout(_timeout);
-      response = await http.Response.fromStream(streamed);
-    } on TimeoutException {
-      throw const ApiException(0, 'The server took too long to respond.');
-    } catch (_) {
-      throw const ApiException(
-        0,
-        'Cannot reach the server. Check your connection and try again.',
+    // The access token is short-lived: renew it and repeat the request once.
+    if (response.statusCode == 401 && authenticated && await _renew(token)) {
+      response = await _perform(
+        method,
+        uri,
+        body,
+        _tokens.current?.accessToken,
       );
     }
 
@@ -95,6 +105,78 @@ class ApiClient {
       response.statusCode,
       _messageFrom(decoded, response.statusCode),
     );
+  }
+
+  Future<bool>? _renewal;
+
+  /// True if there is a newer access token to retry with. Parallel requests
+  /// share one renewal, because each refresh token works only once.
+  Future<bool> _renew(String? usedToken) => _renewal ??=
+      _refresh(usedToken).whenComplete(() => _renewal = null);
+
+  /// Returns false when the session is really over. Network and server errors
+  /// are thrown instead, so they don't sign the user out.
+  Future<bool> _refresh(String? usedToken) async {
+    final stored = await _tokens.read();
+    if (stored == null) return false;
+    if (stored.accessToken != usedToken) return true;
+
+    final response = await _perform(
+      'POST',
+      Uri.parse(
+        '${ChrononConfig.apiBaseUrl}${ChrononConfig.apiPrefix}'
+        '/auth/session/refresh',
+      ),
+      {'raw_refresh_token': stored.refreshToken},
+      null,
+    );
+    final json = _decode(response);
+    if (response.statusCode == 200 &&
+        json is Map &&
+        json['access_token'] is String &&
+        json['refresh_token'] is String) {
+      await _tokens.write(
+        AuthTokens(
+          accessToken: json['access_token'] as String,
+          refreshToken: json['refresh_token'] as String,
+        ),
+      );
+      return true;
+    }
+    if (response.statusCode == 401) return false;
+    throw ApiException(
+      response.statusCode,
+      _messageFrom(json, response.statusCode),
+    );
+  }
+
+  Future<http.Response> _perform(
+    String method,
+    Uri uri,
+    Object? body,
+    String? token,
+  ) async {
+    final request = http.Request(method, uri)
+      ..headers['Accept'] = 'application/json';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+
+    final http.Response response;
+    try {
+      final streamed = await _client.send(request).timeout(_timeout);
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const ApiException(0, 'The server took too long to respond.');
+    } catch (_) {
+      throw const ApiException(
+        0,
+        'Cannot reach the server. Check your connection and try again.',
+      );
+    }
+    return response;
   }
 
   dynamic _decode(http.Response response) {

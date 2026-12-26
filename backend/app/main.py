@@ -31,7 +31,7 @@ app.add_middleware(
         "https://collab.chronon.com.pl"
     ],
     allow_origin_regex=allow_origin_regex,
-    allow_methods=["POST", "OPTIONS", "GET", "PATCH", "PUT"],
+    allow_methods=["POST", "OPTIONS", "GET", "PATCH", "PUT", "FETCH"],
     allow_headers=["Content-Type", "Authorization"],
 )
 

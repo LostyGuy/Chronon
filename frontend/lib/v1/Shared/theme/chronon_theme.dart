@@ -203,6 +203,45 @@ class ChrononTheme {
         ),
       ),
 
+      chipTheme: ChipThemeData(
+        backgroundColor: ChrononColors.abyss,
+        selectedColor: ChrononColors.cyanSoft,
+        showCheckmark: false,
+        labelStyle: ChrononTypography.label,
+        shape: shape,
+        side: WidgetStateBorderSide.resolveWith((states) => BorderSide(
+              color: states.contains(WidgetState.selected)
+                  ? ChrononColors.cyanAccent
+                  : ChrononColors.navyBorder,
+            )),
+      ),
+
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(shape),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: ChrononColors.navyBorder),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? ChrononColors.navyRaised
+                  : ChrononColors.abyss),
+          foregroundColor:
+              const WidgetStatePropertyAll(ChrononColors.textMain),
+        ),
+      ),
+
+      dialogTheme: DialogThemeData(
+        backgroundColor: ChrononColors.cardBg,
+        surfaceTintColor: Colors.transparent,
+        shape: shape,
+      ),
+
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: ChrononColors.cyanAccent,
+        foregroundColor: ChrononColors.onAccent,
+      ),
+
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: ChrononColors.cyanAccent,
         linearTrackColor: ChrononColors.navyBorder,

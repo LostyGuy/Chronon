@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/AppSub/data/app_state.dart';
+import 'package:chronon/v1/AppSub/data/recurrence.dart';
+import 'package:chronon/v1/AppSub/data/schedule_cache.dart';
 import 'package:chronon/v1/AppSub/data/schedule_models.dart';
 import 'package:chronon/v1/AppSub/theme/app_theme.dart';
+
+/// Group name shown under the logo in the sidebar.
+final ValueNotifier<String> activeGroupName = ValueNotifier('');
+
+BoxDecoration _box([Color color = AppColors.canvas]) => BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: AppColors.border),
+    );
 
 class TimetablePage extends StatefulWidget {
   const TimetablePage({super.key, required this.appState});
@@ -19,15 +30,16 @@ class _TimetablePageState extends State<TimetablePage> {
   bool? _forceWeekView;
   String? _selectedEventId;
   ScheduleEvent? get _selectedEvent {
-    if (_selectedEventId == null) return null;
-    for (final e in _events) {
+    for (final e in _filteredEvents) {
       if (e.id == _selectedEventId) return e;
     }
     return null;
   }
   List<ScheduleGroup> _groups = [];
   List<ScheduleEvent> _events = [];
+  Set<String> _visibleGroupIds = {};
   bool _loading = true;
+  int _loadGeneration = 0;
   String? _loadedGroupId;
 
   @override
@@ -53,34 +65,85 @@ class _TimetablePageState extends State<TimetablePage> {
     }
   }
 
+  /// Shows the saved week at once, then refreshes it in the background. The
+  /// grid stays on screen; only the events change.
   Future<void> _loadData() async {
     _loadedGroupId = widget.appState.activeGroupId;
+    final week = _weekStart;
+    final generation = ++_loadGeneration;
+    bool stale() => !mounted || generation != _loadGeneration;
+
     setState(() => _loading = true);
     try {
-      final groups = await widget.appState.repository.fetchGroups();
-      final List<ScheduleEvent> events;
-      if (widget.appState.activeGroupId == '__all__') {
-        final perGroup = await Future.wait(
-          groups.map(
-            (g) => widget.appState.repository.fetchEvents(g.id, _weekStart),
-          ),
-        );
-        events = perGroup.expand((e) => e).toList();
-      } else {
-        events = await widget.appState.repository.fetchEvents(
-          widget.appState.activeGroupId,
-          _weekStart,
-        );
+      final cached = await ScheduleCache.read(week);
+      if (stale()) return;
+      if (cached != null) _show(cached);
+
+      final fresh = await _fetchWeek(week);
+      if (stale()) return;
+      _show(fresh);
+      await ScheduleCache.write(week, fresh.groups, fresh.events);
+      if (stale()) return;
+      setState(() => _loading = false);
+
+      // Have the neighbouring weeks ready before they are asked for.
+      for (final offset in const [7, -7]) {
+        final other = DateTime(week.year, week.month, week.day + offset);
+        if (await ScheduleCache.read(other) != null) continue;
+        final data = await _fetchWeek(other);
+        if (stale()) return;
+        await ScheduleCache.write(other, data.groups, data.events);
       }
-      if (!mounted) return;
-      setState(() {
-        _groups = groups;
-        _events = events;
-        _loading = false;
-      });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (!stale()) setState(() => _loading = false);
     }
+  }
+
+  Future<CachedWeek> _fetchWeek(DateTime week) async {
+    final repository = widget.appState.repository;
+    final groups = await repository.fetchGroups();
+    final events = await Future.wait(
+      groups.map((g) => repository.fetchEvents(g.id, week)),
+    );
+    return CachedWeek(groups, [
+      for (final e in events.expand((e) => e))
+        if (e.repeatPattern.isEmpty)
+          e
+        else
+          for (final date
+              in Recurrence.datesInWeek(e.repeatPattern, e.start, week))
+            e.copyWith(
+              start: DateTime(date.year, date.month, date.day, e.start.hour,
+                  e.start.minute),
+              end: DateTime(date.year, date.month, date.day, e.start.hour,
+                      e.start.minute)
+                  .add(e.end.difference(e.start)),
+            ),
+    ]);
+  }
+
+  void _show(CachedWeek data) {
+    setState(() {
+      final validIds = data.groups.map((g) => g.id).toSet();
+      final knownIds = _groups.map((g) => g.id).toSet();
+      _visibleGroupIds = {
+        ..._visibleGroupIds.intersection(validIds),
+        ...validIds.difference(knownIds),
+      };
+      _groups = data.groups;
+      _events = List.of(data.events);
+    });
+  }
+
+  /// Saved weeks are outdated after a change.
+  Future<void> _saveAfterChange() async {
+    final week = _weekStart;
+    final events = List.of(_events);
+    // Stop a running refresh from writing the old data back.
+    _loadGeneration++;
+    if (_loading) setState(() => _loading = false);
+    await ScheduleCache.clear();
+    await ScheduleCache.write(week, _groups, events);
   }
 
   bool get _canEdit =>
@@ -89,8 +152,26 @@ class _TimetablePageState extends State<TimetablePage> {
 
   List<ScheduleEvent> get _filteredEvents {
     final sub = widget.appState.selectedSubgroup;
-    if (sub == 'Wszystkie' || sub == 'All') return _events;
-    return _events.where((e) => e.subgroup == sub).toList();
+    return _events.where((e) {
+      if (!_visibleGroupIds.contains(e.groupId)) return false;
+      if (sub != 'Wszystkie' && sub != 'All' && e.subgroup != sub) return false;
+      return true;
+    }).toList();
+  }
+
+  void _removeEvent(String id) {
+    if (!mounted) return;
+    setState(() => _events.removeWhere((e) => e.id == id));
+    _saveAfterChange();
+  }
+
+  void _shiftWeek(int days) {
+    setState(() {
+      _selectedEventId = null;
+      _weekStart = DateTime(
+          _weekStart.year, _weekStart.month, _weekStart.day + days);
+    });
+    _loadData();
   }
 
   String _formatWeekRange() {
@@ -110,7 +191,10 @@ class _TimetablePageState extends State<TimetablePage> {
       'gru',
     ];
     final m = monthsPl[end.month - 1];
-    return '${_weekStart.day}–${end.day} $m';
+    final startMonth = _weekStart.month == end.month
+        ? ''
+        : ' ${monthsPl[_weekStart.month - 1]}';
+    return '${_weekStart.day}$startMonth – ${end.day} $m ${end.year}';
   }
 
   void _openInspector(BuildContext context, ScheduleEvent event, bool isPhone) {
@@ -124,17 +208,35 @@ class _TimetablePageState extends State<TimetablePage> {
         ),
         builder: (_) => Padding(
           padding: const EdgeInsets.all(20),
-          child: _EventInspector(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Zamknij',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                _EventInspector(
             appState: widget.appState,
             event: event,
             canEdit: _canEdit,
+            onDeleted: (id) {
+              _removeEvent(id);
+              Navigator.of(context).pop();
+            },
             onUpdated: (updated) {
               setState(() {
                 final idx = _events.indexWhere((e) => e.id == updated.id);
                 if (idx != -1) _events[idx] = updated;
               });
+              _saveAfterChange();
               Navigator.of(context).pop();
             },
+          ),
+              ],
+            ),
           ),
         ),
       );
@@ -150,246 +252,499 @@ class _TimetablePageState extends State<TimetablePage> {
     final isPhone = width < 600;
     final isWeekView = _forceWeekView ?? !isPhone;
 
-    final activeGroup = _groups.isEmpty
-        ? null
-        : _groups.firstWhere(
-            (g) => g.id == widget.appState.activeGroupId,
-            orElse: () => _groups.first,
-          );
+
+    final shown =
+        _groups.where((g) => _visibleGroupIds.contains(g.id)).toList();
+    final groupName = shown.length == 1
+        ? shown.first.name
+        : 'Widoczne: ${shown.length}';
+    if (activeGroupName.value != groupName) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => activeGroupName.value = groupName,
+      );
+    }
 
     return Scaffold(
-      floatingActionButton: _canEdit
+      floatingActionButton: isPhone && _canEdit && _groups.isNotEmpty
           ? FloatingActionButton.extended(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${s.addClass} (Starosta)')),
-                );
-              },
+              onPressed: () => _showCreateEventDialog(context),
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
-              label: Text(s.addClass),
+              label: const Text('Dodaj wydarzenie'),
             )
           : null,
       body: Column(
         children: [
-          // Top Controls
+          // Top bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(32, 22, 32, 18),
             decoration: const BoxDecoration(
-              color: AppColors.card,
+              color: AppColors.canvas,
               border: Border(bottom: BorderSide(color: AppColors.border)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Wrap(
+              spacing: 24,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (activeGroup != null)
-                      SizedBox(
-                        width: isPhone ? double.infinity : 240,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: activeGroup.id,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 10,
+                if (_groups.isNotEmpty)
+                  SizedBox(
+                    width: isPhone ? double.infinity : 370,
+                    height: 46,
+                    child: OutlinedButton(
+                      onPressed: () => _showVisibleCalendarsDialog(context),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Widoczne kalendarze '
+                              '(${_visibleGroupIds.length}/${_groups.length})',
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          items: [
-                            DropdownMenuItem(
-                              value: '__all__',
-                              child: Text(
-                                s.allSubgroups,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            for (final g in _groups)
-                              DropdownMenuItem(
-                                value: g.id,
-                                child: Text(
-                                  g.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (id) {
-                            if (id != null) {
-                              widget.appState.setActiveGroup(id);
-                            }
-                          },
-                        ),
+                          const Icon(Icons.keyboard_arrow_down_rounded),
+                        ],
                       ),
-                    // Schedule & Event actions
-                    OutlinedButton.icon(
-                      onPressed: () => _showCreateScheduleDialog(context),
-                      icon: const Icon(Icons.playlist_add_rounded, size: 18),
-                      label: const Text('Dodaj plan'),
                     ),
-                    if (widget.appState.activeGroupId != '__all__')
-                      OutlinedButton.icon(
-                        onPressed: () => _confirmLeaveSchedule(
-                          context,
-                          widget.appState.activeGroupId,
-                        ),
-                        icon: const Icon(Icons.exit_to_app_rounded, size: 18),
-                        label: const Text('Opuść plan'),
+                  ),
+                Container(
+                  height: 46,
+                  decoration: _box(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        onPressed: () => _shiftWeek(-7),
                       ),
-                    if (_canEdit)
+                      Text(
+                        _formatWeekRange(),
+                        style: AppTheme.tabularTime.copyWith(fontSize: 14),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: () => _shiftWeek(7),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: () {
+                    final now = DateTime.now();
+                    setState(() {
+                      _weekStart = DateTime(now.year, now.month, now.day)
+                          .subtract(Duration(days: now.weekday - 1));
+                      _selectedDayIndex = now.weekday - 1;
+                    });
+                    _loadData();
+                  },
+                  child: Text(s.today),
+                ),
+                PopupMenuButton<VoidCallback>(
+                  tooltip: 'Kalendarze',
+                  icon: const Icon(Icons.more_horiz_rounded),
+                  onSelected: (action) => action(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: () => _showAddCalendarChoiceDialog(context),
+                      child: const Text('Dodaj kalendarz'),
+                    ),
+                    if (_canEdit && _groups.isNotEmpty)
+                      PopupMenuItem(
+                        value: () => _showInviteCodeDialog(context),
+                        child: const Text('Kod zaproszenia'),
+                      ),
+                    if (widget.appState.activeGroupId != '__all__' &&
+                        _groups.isNotEmpty)
+                      PopupMenuItem(
+                        value: () async {
+                          final group = await _pickGroup('Który plan opuścić?');
+                          if (group != null && context.mounted) {
+                            await _confirmLeaveSchedule(context, group.id);
+                          }
+                        },
+                        child: const Text('Opuść kalendarz'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32, 20, 32, 20),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            SegmentedButton<bool>(
+                              showSelectedIcon: false,
+                              segments: [
+                                ButtonSegment(
+                                    value: false, label: Text(s.dayView)),
+                                ButtonSegment(
+                                    value: true, label: Text(s.weekView)),
+                              ],
+                              selected: {isWeekView},
+                              onSelectionChanged: (set) {
+                                setState(() => _forceWeekView = set.first);
+                              },
+                            ),
+                            const SizedBox(width: 20),
+                            for (final sub in {
+                              for (final g in _groups)
+                                if (_visibleGroupIds.contains(g.id))
+                                  ...g.subgroups,
+                            }) ...[
+                              ChoiceChip(
+                                label: Text(sub),
+                                selected:
+                                    widget.appState.selectedSubgroup == sub,
+                                onSelected: (_) {
+                                  widget.appState.setSelectedSubgroup(sub);
+                                  setState(() {});
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (!isPhone && _canEdit && _groups.isNotEmpty)
                       FilledButton.icon(
                         onPressed: () => _showCreateEventDialog(context),
                         icon: const Icon(Icons.add_rounded, size: 18),
                         label: const Text('Dodaj zajęcia'),
                       ),
-                    // Week navigator
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.chevron_left_rounded),
-                          onPressed: () {
-                            setState(() {
-                              _weekStart =
-                                  _weekStart.subtract(const Duration(days: 7));
-                            });
-                            _loadData();
-                          },
-                        ),
-                        Text(
-                          _formatWeekRange(),
-                          style: AppTheme.tabularTime.copyWith(fontSize: 14),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.chevron_right_rounded),
-                          onPressed: () {
-                            setState(() {
-                              _weekStart =
-                                  _weekStart.add(const Duration(days: 7));
-                            });
-                            _loadData();
-                          },
-                        ),
-                        OutlinedButton(
-                          onPressed: () {
-                            final now = DateTime.now();
-                            setState(() {
-                              _weekStart = DateTime(now.year, now.month, now.day)
-                                  .subtract(Duration(days: now.weekday - 1));
-                              _selectedDayIndex = now.weekday - 1;
-                            });
-                            _loadData();
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                          ),
-                          child: Text(s.today),
-                        ),
-                      ],
-                    ),
-                    // Day / Week toggle
-                    SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(value: false, label: Text(s.dayView)),
-                        ButtonSegment(value: true, label: Text(s.weekView)),
-                      ],
-                      selected: {isWeekView},
-                      onSelectionChanged: (set) {
-                        setState(() => _forceWeekView = set.first);
-                      },
-                    ),
                   ],
                 ),
-                if (activeGroup != null) ...[
-                  const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final sub in activeGroup.subgroups) ...[
-                          ChoiceChip(
-                            label: Text(sub),
-                            selected: widget.appState.selectedSubgroup == sub,
-                            onSelected: (_) {
-                              widget.appState.setSelectedSubgroup(sub);
-                              setState(() {});
-                            },
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
-          // Main Content + Side Inspector
+          SizedBox(
+            height: 2,
+            child: _loading ? const LinearProgressIndicator() : null,
+          ),
+          // Calendar, with the details sliding in over its right side
           Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : Row(
-                    children: [
-                      Expanded(
-                        child: isWeekView
-                            ? _WeekTimeGrid(
-                                weekStart: _weekStart,
-                                events: _filteredEvents,
-                                isPl: s.isPl,
-                                onTapEvent: (e) =>
-                                    _openInspector(context, e, isPhone),
-                              )
-                            : _DayListView(
-                                weekStart: _weekStart,
-                                selectedDayIndex: _selectedDayIndex,
-                                events: _filteredEvents,
-                                isPl: s.isPl,
-                                emptyLabel: s.noClassesToday,
-                                onSelectDay: (i) =>
-                                    setState(() => _selectedDayIndex = i),
-                                onTapEvent: (e) =>
-                                    _openInspector(context, e, isPhone),
-                              ),
-                      ),
-                      if (!isPhone && _selectedEvent != null) ...[
-                        const VerticalDivider(width: 1, thickness: 1),
-                        SizedBox(
-                          width: 320,
-                          child: Container(
-                            color: AppColors.card,
-                            padding: const EdgeInsets.all(18),
-                            child: SingleChildScrollView(
-                              child: _EventInspector(
-                                appState: widget.appState,
-                                event: _selectedEvent!,
-                                canEdit: _canEdit,
-                                onClose: () =>
-                                    setState(() => _selectedEventId = null),
-                                onUpdated: (updated) {
-                                  setState(() {
-                                    final idx = _events.indexWhere(
-                                      (e) => e.id == updated.id,
-                                    );
-                                    if (idx != -1) _events[idx] = updated;
-                                    _selectedEventId = updated.id;
-                                  });
-                                },
-                              ),
-                            ),
-                          ),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: isWeekView
+                      ? _WeekTimeGrid(
+                          weekStart: _weekStart,
+                          events: _filteredEvents,
+                          isPl: s.isPl,
+                          onTapEvent: (e) =>
+                              _openInspector(context, e, isPhone),
+                        )
+                      : _DayListView(
+                          weekStart: _weekStart,
+                          selectedDayIndex: _selectedDayIndex,
+                          events: _filteredEvents,
+                          isPl: s.isPl,
+                          emptyLabel: _loading ? '' : s.noClassesToday,
+                          onSelectDay: (i) =>
+                              setState(() => _selectedDayIndex = i),
+                          onTapEvent: (e) =>
+                              _openInspector(context, e, isPhone),
                         ),
-                      ],
-                    ],
+                ),
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: 340,
+                  child: ClipRect(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, animation) => SlideTransition(
+                        position: Tween(
+                          begin: const Offset(1, 0),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                      child: isPhone || _selectedEvent == null
+                          ? const SizedBox.shrink()
+                          : _detailsPanel(_selectedEvent!),
+                    ),
                   ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _detailsPanel(ScheduleEvent event) {
+    return Material(
+      key: const ValueKey('details-panel'),
+      color: AppColors.canvasAlt,
+      elevation: 16,
+      shape: const Border(left: BorderSide(color: AppColors.border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Szczegóły zajęć',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Zamknij',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => setState(() => _selectedEventId = null),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: _EventInspector(
+                key: ValueKey(event.id),
+                appState: widget.appState,
+                event: event,
+                canEdit: _canEdit,
+                onDeleted: _removeEvent,
+                onUpdated: (updated) {
+                  setState(() {
+                    final idx = _events.indexWhere((e) => e.id == updated.id);
+                    if (idx != -1) _events[idx] = updated;
+                    _selectedEventId = updated.id;
+                  });
+                  _saveAfterChange();
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showInviteCodeDialog(BuildContext context) async {
+    final activeGroup = await _pickGroup('Kod dla którego planu?');
+    if (activeGroup == null) return;
+    try {
+      final code =
+          await widget.appState.repository.generateInviteCode(activeGroup.id);
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Kod zaproszenia — ${activeGroup.name}'),
+          content: SelectableText(
+            code,
+            style: AppTheme.tabularTime.copyWith(fontSize: 20),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się wygenerować kodu: $e')),
+      );
+    }
+  }
+
+  Future<void> _showAddCalendarChoiceDialog(BuildContext context) async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Dodaj kalendarz'),
+        content: const Text(
+          'Czy chcesz utworzyć nowy kalendarz, czy dołączyć za pomocą kodu zaproszenia?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop('invite'),
+            icon: const Icon(Icons.vpn_key_rounded, size: 18),
+            label: const Text('Kod zaproszenia'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop('create'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('UtwAlrz kalendarz'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted) return;
+    if (choice == 'create') {
+      await _showCreateScheduleDialog(context);
+    } else if (choice == 'invite') {
+      await _showJoinByInviteCodeDialog(context);
+    }
+  }
+
+  Future<void> _showJoinByInviteCodeDialog(BuildContext context) async {
+    final codeCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Dołącz kodem zaproszenia'),
+        content: TextField(
+          controller: codeCtrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Kod zaproszenia',
+            hintText: 'np. INF-2026',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (codeCtrl.text.trim().isNotEmpty) {
+                Navigator.of(ctx).pop(true);
+              }
+            },
+            child: const Text('Dołącz'),
+          ),
+        ],
+      ),
+    );
+    final code = codeCtrl.text.trim();
+    codeCtrl.dispose();
+    if (confirmed != true || code.isEmpty || !context.mounted) return;
+    try {
+      final joined = await widget.appState.repository.joinSchedule(code);
+      if (!mounted) return;
+      _visibleGroupIds.add(joined.id);
+      widget.appState.setActiveGroup(joined.id);
+      await ScheduleCache.clear();
+      await _loadData();
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się dołączyć: $e')),
+      );
+    }
+  }
+
+  /// The only visible calendar, or the one chosen from a list.
+  Future<ScheduleGroup?> _pickGroup(String title) async {
+    final visible =
+        _groups.where((g) => _visibleGroupIds.contains(g.id)).toList();
+    if (visible.length == 1) return visible.first;
+    return showDialog<ScheduleGroup>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(title),
+        children: [
+          for (final g in visible.isEmpty ? _groups : visible)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(g),
+              child: Text(g.name),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showVisibleCalendarsDialog(BuildContext context) async {
+    final tempSelected = Set<String>.from(_visibleGroupIds);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Widoczne kalendarze'),
+          content: SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final g in _groups)
+                    CheckboxListTile(
+                      value: tempSelected.contains(g.id),
+                      title: Text(g.name),
+                      subtitle:
+                          g.university.isNotEmpty ? Text(g.university) : null,
+                      onChanged: (checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            tempSelected.add(g.id);
+                          } else {
+                            tempSelected.remove(g.id);
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => setDialogState(() {
+                if (tempSelected.length == _groups.length) {
+                  tempSelected.clear();
+                } else {
+                  tempSelected
+                    ..clear()
+                    ..addAll(_groups.map((g) => g.id));
+                }
+              }),
+              child: Text(
+                tempSelected.length == _groups.length
+                    ? 'Odznacz wszystkie'
+                    : 'Zaznacz wszystkie',
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true && mounted) {
+      setState(() => _visibleGroupIds = tempSelected);
+      widget.appState.setSelectedSubgroup('Wszystkie');
+      // Keep the "active" calendar among the visible ones.
+      if (tempSelected.isNotEmpty &&
+          !tempSelected.contains(widget.appState.activeGroupId)) {
+        widget.appState.setActiveGroup(tempSelected.first);
+      }
+    }
   }
 
   Future<void> _showCreateScheduleDialog(BuildContext context) async {
@@ -437,6 +792,7 @@ class _TimetablePageState extends State<TimetablePage> {
     if (confirmed != true || name.isEmpty) return;
     final created = await widget.appState.repository.createSchedule(name, desc);
     widget.appState.setActiveGroup(created.id);
+    await ScheduleCache.clear();
     await _loadData();
   }
 
@@ -464,6 +820,7 @@ class _TimetablePageState extends State<TimetablePage> {
     if (confirmed != true) return;
     await widget.appState.repository.leaveSchedule(groupId);
     widget.appState.setActiveGroup('__all__');
+    await ScheduleCache.clear();
     await _loadData();
   }
 
@@ -475,9 +832,14 @@ class _TimetablePageState extends State<TimetablePage> {
     final subgroupCtrl = TextEditingController(text: 'Wszystkie');
     final notesCtrl = TextEditingController();
     var selectedType = ClassType.lecture;
-    final targetGroupId = widget.appState.activeGroupId == '__all__'
-        ? (_groups.isNotEmpty ? _groups.first.id : '')
-        : widget.appState.activeGroupId;
+    var selectedDate = _weekStart.add(Duration(days: _selectedDayIndex));
+    var startTime = const TimeOfDay(hour: 8, minute: 0);
+    var endTime = const TimeOfDay(hour: 9, minute: 30);
+    var recurrence = 'none';
+    var targetGroupId =
+        _groups.any((g) => g.id == widget.appState.activeGroupId)
+            ? widget.appState.activeGroupId
+            : (_groups.isNotEmpty ? _groups.first.id : '');
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -505,6 +867,81 @@ class _TimetablePageState extends State<TimetablePage> {
                   },
                 ),
                 const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: selectedDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2035),
+                          );
+                          if (picked != null) {
+                            setDialogState(() => selectedDate = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                        label: Text(
+                          '${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showTimePicker(
+                            context: ctx,
+                            initialTime: startTime,
+                          );
+                          if (picked != null) {
+                            setDialogState(() => startTime = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.access_time_rounded, size: 16),
+                        label: Text('Od: ${startTime.format(ctx)}'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showTimePicker(
+                            context: ctx,
+                            initialTime: endTime,
+                          );
+                          if (picked != null) {
+                            setDialogState(() => endTime = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.access_time_rounded, size: 16),
+                        label: Text('Do: ${endTime.format(ctx)}'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: recurrence,
+                  decoration: const InputDecoration(labelText: 'Powtarzanie'),
+                  items: const [
+                    DropdownMenuItem(value: 'none', child: Text('Jednorazowo')),
+                    DropdownMenuItem(value: 'weekly', child: Text('Co tydzień')),
+                    DropdownMenuItem(
+                        value: 'biweekly', child: Text('Co 2 tygodnie')),
+                    DropdownMenuItem(value: 'monthly', child: Text('Co miesiąc')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => recurrence = v);
+                  },
+                ),
+                const SizedBox(height: 8),
                 TextField(
                   controller: roomCtrl,
                   decoration: const InputDecoration(labelText: 'Sala'),
@@ -528,6 +965,23 @@ class _TimetablePageState extends State<TimetablePage> {
                 TextField(
                   controller: notesCtrl,
                   decoration: const InputDecoration(labelText: 'Notatki'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: targetGroupId.isEmpty ? null : targetGroupId,
+                  isExpanded: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Dodaj do planu'),
+                  items: [
+                    for (final g in _groups)
+                      DropdownMenuItem(
+                        value: g.id,
+                        child: Text(g.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => targetGroupId = v);
+                  },
                 ),
               ],
             ),
@@ -564,7 +1018,23 @@ class _TimetablePageState extends State<TimetablePage> {
     notesCtrl.dispose();
     if (confirmed != true || title.isEmpty || targetGroupId.isEmpty) return;
 
-    final start = _weekStart.add(Duration(days: _selectedDayIndex, hours: 8));
+    final start = DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+      startTime.hour,
+      startTime.minute,
+    );
+    var end = DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+      endTime.hour,
+      endTime.minute,
+    );
+    if (!end.isAfter(start)) {
+      end = start.add(const Duration(minutes: 90));
+    }
     final created = ScheduleEvent(
       id: 'ev-${DateTime.now().millisecondsSinceEpoch}',
       groupId: targetGroupId,
@@ -572,16 +1042,20 @@ class _TimetablePageState extends State<TimetablePage> {
       type: selectedType,
       subgroup: subgroup.isEmpty ? 'Wszystkie' : subgroup,
       start: start,
-      end: start.add(const Duration(minutes: 90)),
+      end: end,
       room: room,
       building: building,
       instructor: instructor,
       notes: notes,
+      repeatPattern: recurrence == 'none' ? '' : recurrence,
     );
     await widget.appState.repository.createEvent(
       created,
       sendNotification: widget.appState.pushEnabled,
     );
+    // Make sure the new class is visible if that calendar was hidden.
+    _visibleGroupIds.add(targetGroupId);
+    await ScheduleCache.clear();
     await _loadData();
   }
 }
@@ -701,7 +1175,7 @@ class _DayListView extends StatelessWidget {
   }
 }
 
-class _WeekTimeGrid extends StatelessWidget {
+class _WeekTimeGrid extends StatefulWidget {
   const _WeekTimeGrid({
     required this.weekStart,
     required this.events,
@@ -714,125 +1188,157 @@ class _WeekTimeGrid extends StatelessWidget {
   final bool isPl;
   final ValueChanged<ScheduleEvent> onTapEvent;
 
-  static const double _hourHeight = 60.0;
-  static const int _startHour = 8;
-  static const int _endHour = 20;
+  @override
+  State<_WeekTimeGrid> createState() => _WeekTimeGridState();
+}
+
+class _WeekTimeGridState extends State<_WeekTimeGrid> {
+  static const double _hourHeight = 96;
+  static const double _axisWidth = 80;
+
+  Widget _cell(Widget child) => Expanded(
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(left: BorderSide(color: AppColors.border)),
+          ),
+          child: child,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    const daysPl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt'];
-    const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-    final labels = isPl ? daysPl : daysEn;
-    final totalHeight = (_endHour - _startHour) * _hourHeight;
-    final now = DateTime.now();
-    final nowMinutes = (now.hour - _startHour) * 60 + now.minute;
-    final showNowLine =
-        now.hour >= _startHour && now.hour < _endHour && now.weekday <= 5;
+    const namesPl = [
+      'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota',
+      'Niedziela',
+    ];
+    const namesEn = [
+      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+      'Sunday',
+    ];
+    final names = widget.isPl ? namesPl : namesEn;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+    final start = widget.weekStart;
+    DateTime date(int i) => DateTime(start.year, start.month, start.day + i);
+    List<ScheduleEvent> on(int i) => widget.events
+        .where((e) => DateUtils.isSameDay(e.start, date(i)))
+        .toList();
+
+    final days = [for (var i = 0; i < 7; i++) i];
+    // 08:00-18:00, widened if a class falls outside.
+    var first = 8;
+    var last = 18;
+    for (final e in widget.events) {
+      if (e.start.hour < first) first = e.start.hour;
+      if (e.end.hour + 1 > last) last = e.end.hour + 1;
+    }
+    if (last > 24) last = 24;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(32, 16, 32, 0),
+      clipBehavior: Clip.antiAlias,
+      decoration: _box(),
       child: Column(
         children: [
-          Row(
-            children: [
-              const SizedBox(width: 56),
-              for (var i = 0; i < 5; i++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      '${labels[i]} ${weekStart.add(Duration(days: i)).day}',
-                      textAlign: TextAlign.center,
-                      style: AppTheme.tabularTime.copyWith(fontSize: 13),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(
-            height: totalHeight,
+          Container(
+            height: 80,
+            decoration: const BoxDecoration(
+              color: AppColors.canvasAlt,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Time axis
-                SizedBox(
-                  width: 56,
-                  child: Stack(
-                    children: [
-                      for (var h = _startHour; h < _endHour; h++)
-                        Positioned(
-                          top: (h - _startHour) * _hourHeight,
-                          left: 0,
-                          right: 8,
-                          child: Text(
-                            '${h.toString().padLeft(2, '0')}:00',
-                            textAlign: TextAlign.right,
-                            style: AppTheme.tabularTime.copyWith(
-                              fontSize: 11,
-                              color: AppColors.textMuted,
-                            ),
+                const SizedBox(width: _axisWidth),
+                for (final i in days)
+                  _cell(
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          names[i],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                // 5-day columns
-                for (var day = 0; day < 5; day++)
-                  Expanded(
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          left: BorderSide(color: AppColors.border),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${date(i).day}.${date(i).month.toString().padLeft(2, '0')}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: SizedBox(
+                height: (last - first) * _hourHeight,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: _axisWidth,
                       child: Stack(
                         children: [
-                          for (var h = _startHour; h < _endHour; h++)
+                          for (var h = first; h < last; h += 2)
                             Positioned(
-                              top: (h - _startHour) * _hourHeight,
+                              top: (h - first) * _hourHeight,
                               left: 0,
-                              right: 0,
-                              child: const Divider(height: 1, thickness: 1),
-                            ),
-                          for (final ev in events.where((e) {
-                            final colDate = weekStart.add(Duration(days: day));
-                            return e.start.year == colDate.year &&
-                                e.start.month == colDate.month &&
-                                e.start.day == colDate.day;
-                          }))
-                            Positioned(
-                              top: ((ev.start.hour - _startHour) * 60 +
-                                      ev.start.minute) *
-                                  (_hourHeight / 60),
-                              left: 4,
-                              right: 4,
-                              height: ev.end
-                                      .difference(ev.start)
-                                      .inMinutes
-                                      .toDouble() *
-                                  (_hourHeight / 60),
-                              child: _ClassCard(
-                                event: ev,
-                                isPl: isPl,
-                                compact: true,
-                                onTap: () => onTapEvent(ev),
-                              ),
-                            ),
-                          if (showNowLine && now.weekday - 1 == day)
-                            Positioned(
-                              top: nowMinutes * (_hourHeight / 60),
-                              left: 0,
-                              right: 0,
-                              child: Container(
-                                height: 2,
-                                color: AppColors.danger,
+                              right: 16,
+                              child: Text(
+                                '${h.toString().padLeft(2, '0')}:00',
+                                textAlign: TextAlign.right,
+                                style: AppTheme.tabularTime.copyWith(
+                                  fontSize: 12,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ),
                         ],
                       ),
                     ),
-                  ),
-              ],
+                    for (final i in days)
+                      _cell(
+                        Stack(
+                          children: [
+                            for (var h = first + 1; h < last; h++)
+                              Positioned(
+                                top: (h - first) * _hourHeight,
+                                left: 0,
+                                right: 0,
+                                child: const Divider(height: 1),
+                              ),
+                            for (final ev in on(i))
+                              Positioned(
+                                top: (ev.start.hour - first +
+                                        ev.start.minute / 60) *
+                                    _hourHeight,
+                                left: 4,
+                                right: 4,
+                                height: ev.end.difference(ev.start).inMinutes /
+                                    60 *
+                                    _hourHeight,
+                                child: _ClassCard(
+                                  event: ev,
+                                  isPl: widget.isPl,
+                                  compact: true,
+                                  onTap: () => widget.onTapEvent(ev),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -871,66 +1377,71 @@ class _ClassCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardRaised,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isCancelled
-                ? AppColors.danger
-                : isRoomChanged
-                    ? AppColors.warning
-                    : AppColors.border,
-          ),
+          border: Border.all(color: AppColors.border),
         ),
-        child: Column(
+        // Clips instead of overflowing on very short classes.
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Text(
-                  '${_fmt(event.start)} – ${_fmt(event.end)}',
-                  style: AppTheme.tabularTime.copyWith(
-                    fontSize: compact ? 11 : 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: pillColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    classTypeLabel(event.type, isPl: isPl),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: pillColor,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              '${_fmt(event.start)}–${_fmt(event.end)}',
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.tabularTime.copyWith(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               event.title,
-              maxLines: compact ? 1 : 2,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: compact ? 12 : 15,
+                fontSize: compact ? 14 : 15,
                 decoration: isCancelled ? TextDecoration.lineThrough : null,
               ),
             ),
+            const SizedBox(height: 4),
+            Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pillColor.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      switch (event.type) {
+                        ClassType.lecture => isPl ? 'Wykład' : 'Lecture',
+                        ClassType.lab => [
+                            isPl ? 'Laboratorium' : 'Lab',
+                            if (event.subgroup.startsWith('Lab')) event.subgroup,
+                          ].join(' — '),
+                        ClassType.exercise => isPl ? 'Ćwiczenia' : 'Exercises',
+                        ClassType.project => isPl ? 'Projekt' : 'Project',
+                      },
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: pillColor,
+                      ),
+                    ),
+                  ),
             const SizedBox(height: 2),
             Text(
-              '${event.room} • ${event.building}',
+              [event.room, event.building]
+                  .where((v) => v.isNotEmpty)
+                  .join(', '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: compact ? 11 : 12,
+                fontSize: 12,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -945,10 +1456,10 @@ class _ClassCard extends StatelessWidget {
                 ),
                 child: Text(
                   isCancelled
-                      ? (isPl ? 'Odwołane' : 'Cancelled')
-                      : (isPl ? 'Zmiana sali' : 'Room changed'),
+                      ? (isPl ? 'ODWOŁANE' : 'CANCELLED')
+                      : (isPl ? 'ZMIANA SALI' : 'ROOM CHANGED'),
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: isCancelled ? AppColors.danger : AppColors.warning,
                   ),
@@ -956,6 +1467,7 @@ class _ClassCard extends StatelessWidget {
               ),
             ],
           ],
+          ),
         ),
       ),
     );
@@ -964,18 +1476,19 @@ class _ClassCard extends StatelessWidget {
 
 class _EventInspector extends StatefulWidget {
   const _EventInspector({
+    super.key,
     required this.appState,
     required this.event,
     required this.canEdit,
     required this.onUpdated,
-    this.onClose,
+    required this.onDeleted,
   });
 
   final AppState appState;
   final ScheduleEvent event;
   final bool canEdit;
   final ValueChanged<ScheduleEvent> onUpdated;
-  final VoidCallback? onClose;
+  final ValueChanged<String> onDeleted;
 
   @override
   State<_EventInspector> createState() => _EventInspectorState();
@@ -983,6 +1496,96 @@ class _EventInspector extends StatefulWidget {
 
 class _EventInspectorState extends State<_EventInspector> {
   bool _sendPush = true;
+
+  String _hm(DateTime d) =>
+      '${d.hour.toString().padLeft(2, '0')}:'
+      '${d.minute.toString().padLeft(2, '0')}';
+
+  Widget _info(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: AppColors.textSecondary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Future<void> _delete() async {
+    final ev = widget.event;
+    final repository = widget.appState.repository;
+    final onDeleted = widget.onDeleted;
+    final messenger = ScaffoldMessenger.of(context);
+    final repeats = ev.repeatPattern.isNotEmpty;
+    final danger = FilledButton.styleFrom(
+      backgroundColor: AppColors.danger,
+      foregroundColor: Colors.white,
+    );
+
+    // null = cancelled, false = only this date, true = the whole event.
+    final everything = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Usuń zajęcia'),
+        content: Text(
+          repeats
+              ? '„${ev.title}” się powtarza. Co chcesz usunąć?'
+              : '„${ev.title}” zniknie z planu. Tej operacji nie można cofnąć.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          if (repeats)
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Tylko te zajęcia'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: danger,
+            child: Text(repeats ? 'Całą serię' : 'Usuń'),
+          ),
+        ],
+      ),
+    );
+    if (everything == null) return;
+    try {
+      if (everything) {
+        await repository.deleteEvent(ev);
+      } else {
+        final pattern = Recurrence.exclude(ev.repeatPattern, ev.start);
+        if (pattern.length > Recurrence.maxLength) {
+          messenger.showSnackBar(
+            const SnackBar(
+              content: Text('Ta seria ma już zbyt wiele wyjątków.'),
+            ),
+          );
+          return;
+        }
+        await repository.updateEvent(
+          ev.copyWith(repeatPattern: pattern),
+          sendNotification: false,
+        );
+      }
+      onDeleted(ev.id);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Nie udało się usunąć zajęć: $e')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -993,35 +1596,21 @@ class _EventInspectorState extends State<_EventInspector> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                ev.title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ),
-            if (widget.onClose != null)
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: widget.onClose,
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
         Text(
-          '${ev.room} • ${ev.building}',
-          style: const TextStyle(color: AppColors.textSecondary),
+          '${ev.title} (${classTypeLabel(ev.type, isPl: s.isPl)})',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
-        if (ev.instructor.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            ev.instructor,
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
-        ],
+        _info(
+          Icons.schedule_rounded,
+          '${_hm(ev.start)} – ${_hm(ev.end)}',
+        ),
+        _info(Icons.meeting_room_outlined, '${ev.room}, ${ev.building}'),
+        if (ev.instructor.isNotEmpty)
+          _info(Icons.group_outlined, ev.instructor),
+        const SizedBox(height: 16),
+        const Divider(height: 1),
+        for (final entry in ev.auditLog)
+          _info(Icons.event_outlined, '${entry.summary}\nprzez: ${entry.author}'),
         if (ev.notes.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(
@@ -1031,32 +1620,16 @@ class _EventInspectorState extends State<_EventInspector> {
           const SizedBox(height: 4),
           Text(ev.notes, style: const TextStyle(color: AppColors.textSecondary)),
         ],
-        if (ev.auditLog.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Text(
-            s.auditLog,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-          ),
-          const SizedBox(height: 6),
-          for (final entry in ev.auditLog)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                '• ${entry.summary} (${entry.author})',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-        ],
         if (widget.canEdit) ...[
           const SizedBox(height: 16),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(s.sendPushToggle, style: const TextStyle(fontSize: 13)),
-            value: _sendPush,
-            onChanged: (v) => setState(() => _sendPush = v),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(s.sendPushToggle, style: const TextStyle(fontSize: 13)),
+              value: _sendPush,
+              onChanged: (v) => setState(() => _sendPush = v),
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -1264,160 +1837,6 @@ class _EventInspectorState extends State<_EventInspector> {
               ),
               OutlinedButton(
                 onPressed: () async {
-                  final titleCtrl = TextEditingController(text: ev.title);
-                  final roomCtrl = TextEditingController(text: ev.room);
-                  final buildingCtrl = TextEditingController(text: ev.building);
-                  final instructorCtrl =
-                      TextEditingController(text: ev.instructor);
-                  final subgroupCtrl = TextEditingController(text: ev.subgroup);
-                  final notesCtrl = TextEditingController(text: ev.notes);
-                  var selectedType = ev.type;
-                  var selectedStatus = ev.changeStatus;
-
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => StatefulBuilder(
-                      builder: (ctx, setDialogState) => AlertDialog(
-                        title: const Text('Edytuj zajęcia'),
-                        content: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextField(
-                                controller: titleCtrl,
-                                autofocus: true,
-                                decoration:
-                                    const InputDecoration(labelText: 'Tytuł'),
-                              ),
-                              const SizedBox(height: 8),
-                              DropdownButtonFormField<ClassType>(
-                                initialValue: selectedType,
-                                decoration:
-                                    const InputDecoration(labelText: 'Typ'),
-                                items: ClassType.values
-                                    .map(
-                                      (t) => DropdownMenuItem(
-                                        value: t,
-                                        child: Text(t.name),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setDialogState(() => selectedType = v);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 8),
-                              DropdownButtonFormField<ClassChangeStatus>(
-                                initialValue: selectedStatus,
-                                decoration:
-                                    const InputDecoration(labelText: 'Status'),
-                                items: ClassChangeStatus.values
-                                    .map(
-                                      (st) => DropdownMenuItem(
-                                        value: st,
-                                        child: Text(st.name),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setDialogState(() => selectedStatus = v);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: roomCtrl,
-                                decoration:
-                                    const InputDecoration(labelText: 'Sala'),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: buildingCtrl,
-                                decoration:
-                                    const InputDecoration(labelText: 'Budynek'),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: instructorCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Prowadzący',
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: subgroupCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Podgrupa',
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: notesCtrl,
-                                decoration:
-                                    const InputDecoration(labelText: 'Notatki'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(false),
-                            child: Text(
-                              MaterialLocalizations.of(ctx).cancelButtonLabel,
-                            ),
-                          ),
-                          FilledButton(
-                            onPressed: () {
-                              if (titleCtrl.text.trim().isNotEmpty) {
-                                Navigator.of(ctx).pop(true);
-                              }
-                            },
-                            child: Text(
-                              MaterialLocalizations.of(ctx).okButtonLabel,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-
-                  final title = titleCtrl.text.trim();
-                  final room = roomCtrl.text.trim();
-                  final building = buildingCtrl.text.trim();
-                  final instructor = instructorCtrl.text.trim();
-                  final subgroup = subgroupCtrl.text.trim();
-                  final notes = notesCtrl.text.trim();
-                  titleCtrl.dispose();
-                  roomCtrl.dispose();
-                  buildingCtrl.dispose();
-                  instructorCtrl.dispose();
-                  subgroupCtrl.dispose();
-                  notesCtrl.dispose();
-                  if (confirmed != true || title.isEmpty) return;
-
-                  final updated = ev.copyWith(
-                    title: title,
-                    type: selectedType,
-                    changeStatus: selectedStatus,
-                    room: room,
-                    building: building,
-                    instructor: instructor,
-                    subgroup: subgroup.isEmpty ? 'Wszystkie' : subgroup,
-                    notes: notes,
-                  );
-                  await widget.appState.repository.updateEvent(
-                    updated,
-                    sendNotification: _sendPush,
-                  );
-                  widget.onUpdated(updated);
-                },
-                child: const Text('Edytuj'),
-              ),
-              OutlinedButton(
-                onPressed: () async {
                   final updated = ev.copyWith(
                     changeStatus: ClassChangeStatus.cancelled,
                   );
@@ -1432,6 +1851,14 @@ class _EventInspectorState extends State<_EventInspector> {
                   side: const BorderSide(color: AppColors.danger),
                 ),
                 child: Text(s.cancelClass),
+              ),
+              TextButton.icon(
+                onPressed: _delete,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                ),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: const Text('Usuń zajęcia'),
               ),
             ],
           ),

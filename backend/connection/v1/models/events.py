@@ -27,14 +27,17 @@ class Event(Base):
         nullable= True,
     )
     start_at = Column(
+        "start_date",
         DateTime(timezone= True),
         nullable= False,
     )
     end_at = Column(
+        "end_date",
         DateTime(timezone= True),
         nullable= False,
     )
     color_id = Column(
+        "highlight_color_id",
         BigInteger,
         ForeignKey("colors.highlight_color_id"),
         nullable= False,

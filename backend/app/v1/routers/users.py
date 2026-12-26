@@ -4,8 +4,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from backend.connection.v1.connection import get_db
+import backend.connection.v1.models as models
 from backend.app.v1.schemas.users import RegisterForm
 from backend.app.v1.services import user_register
+from backend.security.v1.user_access import get_current_active_user
 
 router = APIRouter()
 
@@ -55,14 +57,10 @@ def user_register_request(register_form: RegisterForm, db_session: Session = Dep
         )
 
 @router.get("/profile", response_class=JSONResponse)
-async def get_user_profile():
-    """
-    Retrieve the user's profile information.
-    
-    Returns:
-    	JSONResponse: The authenticated user's profile data.
-    """
-    raise NotImplementedError
+async def get_user_profile(
+    user: models.User = Depends(get_current_active_user),
+):
+    return JSONResponse({"username": user.username})
 
 @router.post("/update", response_class=JSONResponse)
 async def user_update_request():

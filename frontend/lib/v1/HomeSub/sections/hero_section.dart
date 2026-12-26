@@ -26,15 +26,20 @@ class HeroSection extends StatelessWidget {
         Text(
           '22 testerów beta • 8 uczelni • 4 miasta',
           style: ChrononTypography.caption.copyWith(
-            color: ChrononColors.cyanBright,
+            color: ChrononColors.textMuted,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
           ),
         ),
         const SizedBox(height: ChrononSpacing.sm),
         Text(
-          'One timetable. Always the current one.',
-          style: ChrononTypography.displayFor(context),
+          'One timetable.\nAlways the current one.',
+          style: ChrononTypography.displayFor(context).copyWith(
+            fontFamily: 'Instrument Serif',
+            fontFamilyFallback: const ['Georgia', 'serif'],
+            fontWeight: FontWeight.w400,
+            letterSpacing: -0.5,
+          ),
         ),
         const SizedBox(height: ChrononSpacing.lg),
         ConstrainedBox(
@@ -53,13 +58,12 @@ class HeroSection extends StatelessWidget {
           children: [
             ChrononButton(
               label: 'Dołącz do bety',
-              icon: Icons.how_to_reg_rounded,
               variant: ChrononButtonVariant.primary,
               onPressed: () => showTesterEnrollmentDialog(context),
             ),
             ChrononButton(
               label: 'Otwórz aplikację →',
-              variant: ChrononButtonVariant.secondary,
+              variant: ChrononButtonVariant.ghost,
               onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
             ),
             const _RegisteredTestersButton(),

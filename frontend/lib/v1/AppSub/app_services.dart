@@ -2,6 +2,7 @@ import 'package:chronon/v1/Shared/auth/token_store.dart';
 import 'package:chronon/v1/Shared/network/api_client.dart';
 import 'package:chronon/v1/AppSub/auth/auth_controller.dart';
 import 'package:chronon/v1/AppSub/auth/auth_repository.dart';
+import 'package:chronon/v1/AppSub/data/schedule_cache.dart';
 import 'package:chronon/v1/AppSub/updates/updates_controller.dart';
 import 'package:chronon/v1/AppSub/updates/updates_repository.dart';
 
@@ -31,14 +32,20 @@ class AppServices {
 
     // Never keep one user's data around after sign-out.
     auth.addListener(() {
-      if (auth.status == AuthStatus.unauthenticated) updates.reset();
+      if (auth.status == AuthStatus.unauthenticated) {
+        updates.reset();
+        ScheduleCache.clear();
+      }
     });
 
     return AppServices._(api: api, auth: auth, updates: updates);
   }
 
   /// Restores the saved session.
-  Future<void> start() => auth.restoreSession();
+  Future<void> start() async {
+    await ScheduleCache.purgeExpired();
+    await auth.restoreSession();
+  }
 
   void dispose() {
     auth.dispose();

@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+import uuid
 from sqlalchemy import select, update, delete
 from sqlalchemy.orm import Session
 
@@ -18,24 +20,29 @@ def create_schedule(name: str, description: str, created_by: int, db_session: Se
     if not user_id:
         return False
     
-    group_uuid: str = services.create_group(name= name, db_session= db_session, commit= False)
+    group_uuid: str = str(uuid.uuid4())
+    new_group = models.Group(
+        name=name,
+        unique_uuid=group_uuid,
+        created_by=user_id,
+    )
+    db_session.add(new_group)
     db_session.flush()
-    numeric_group_id = db_session.execute(
-        select(models.Group.group_id).where(models.Group.unique_uuid == group_uuid)
-    ).scalar_one()
+    numeric_group_id = new_group.group_id
 
     new_schedule = models.Schedule(
         name = name,
         description = description,
         status = "active",
-        group_id = group_uuid,
+        group_id = numeric_group_id,
         created_by = user_id,
     )
 
     add_creator = models.GroupMember(
         user_id = user_id,
         group_id = numeric_group_id,
-        role_id = 3
+        role_id = 3,
+        joined_at = datetime.now(timezone.utc),
     )
     
     db_session.add(new_schedule)

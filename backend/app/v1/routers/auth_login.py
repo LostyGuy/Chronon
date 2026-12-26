@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.v1.schemas.auth_login import (
@@ -11,9 +12,13 @@ from backend.app.v1.schemas.auth_login import (
 from backend.app.v1.services import user_login, user_log_out
 from backend.app.v1.services.auth.auth_tokens import (
     confirm_password_reset,
+    create_access_token,
     create_password_reset_token,
+    update_refresh_token,
 )
+import backend.connection.v1.models as models
 from backend.connection.v1.connection import get_db
+from backend.security.v1.hashing import hash_string
 
 router = APIRouter()
 
@@ -88,6 +93,29 @@ async def logout_request(logout_request: LogoutRequest, db_session: Session = De
             },
             status_code= 400
         )
+
+@router.post("/refresh", response_class=JSONResponse)
+def refresh_request(body: LogoutRequest, db_session: Session = Depends(get_db)) -> JSONResponse:
+    """Swap a valid refresh token for a new access and refresh token pair."""
+    try:
+        new_refresh = update_refresh_token(body.raw_refresh_token, db_session)
+    except ValueError:
+        return JSONResponse(content={"details": "Session expired"}, status_code=401)
+
+    user_id = db_session.execute(
+        select(models.RefreshToken.user_id).where(
+            models.RefreshToken.token_hash == hash_string(new_refresh)
+        )
+    ).scalar_one()
+
+    return JSONResponse(
+        content={
+            "access_token": create_access_token(user_id),
+            "refresh_token": new_refresh,
+            "token_type": "bearer",
+        },
+        status_code=200,
+    )
 
 @router.post("/password-reset/request", response_class=JSONResponse)
 def password_reset_request(body: PasswordResetRequest, db_session: Session = Depends(get_db)) -> JSONResponse:

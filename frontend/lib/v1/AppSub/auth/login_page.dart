@@ -87,13 +87,6 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         const Center(child: ChrononLogo(size: 44)),
         const SizedBox(height: ChrononSpacing.xl),
-        const Text('Sign in', style: ChrononTypography.headlineCompact),
-        const SizedBox(height: ChrononSpacing.sm),
-        const Text(
-          'Use the account you were invited with.',
-          style: ChrononTypography.body,
-        ),
-        const SizedBox(height: ChrononSpacing.lg),
         ChrononCard(
           child: AutofillGroup(
             child: Form(
@@ -101,6 +94,18 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Text(
+                    'Sign in',
+                    textAlign: TextAlign.center,
+                    style: ChrononTypography.title,
+                  ),
+                  const SizedBox(height: ChrononSpacing.sm),
+                  const Text(
+                    'Use the account you were invited with.',
+                    textAlign: TextAlign.center,
+                    style: ChrononTypography.caption,
+                  ),
+                  const SizedBox(height: ChrononSpacing.lg),
                   if (auth.error != null) ...[
                     ChrononNotice(message: auth.error!),
                     const SizedBox(height: ChrononSpacing.md),
@@ -112,7 +117,10 @@ class _LoginPageState extends State<LoginPage> {
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
                     autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Email'),
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      hintText: 'you@student.put.poznan.pl',
+                    ),
                     validator: _validateEmail,
                   ),
                   const SizedBox(height: ChrononSpacing.md),

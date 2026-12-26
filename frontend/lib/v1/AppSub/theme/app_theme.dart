@@ -7,11 +7,11 @@ class AppColors {
   AppColors._();
 
   // Dark palette
-  static const Color canvas = Color(0xFF121214);
-  static const Color canvasAlt = Color(0xFF181A1F);
-  static const Color card = Color(0xFF1A1A1D);
+  static const Color canvas = Color(0xFF121317);
+  static const Color canvasAlt = Color(0xFF17181D);
+  static const Color card = Color(0xFF1A1C21);
   static const Color cardRaised = Color(0xFF22252C);
-  static const Color border = Color(0xFF2A2A2E);
+  static const Color border = Color(0xFF2A2C33);
 
   // Light palette
   static const Color lightCanvas = Color(0xFFF8FAFC);
@@ -26,7 +26,7 @@ class AppColors {
 
   static const Color textPrimary = Color(0xFFF4F4F5);
   static const Color textSecondary = Color(0xFFA1A1AA);
-  static const Color textMuted = Color(0xFF71717A);
+  static const Color textMuted = Color(0xFF8B8B94);
 
   static const Color lightTextPrimary = Color(0xFF0F172A);
   static const Color lightTextSecondary = Color(0xFF475569);

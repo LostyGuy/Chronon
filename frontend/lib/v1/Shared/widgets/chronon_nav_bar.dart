@@ -15,8 +15,8 @@ class ChrononNavBar extends StatelessWidget {
   final ChrononSite current;
 
   static const List<(ChrononSite, String)> _siteLinks = [
-    (ChrononSite.www, 'Home'),
-    (ChrononSite.collab, 'Collaboration'),
+    (ChrononSite.www, 'Strona główna'),
+    (ChrononSite.collab, 'Współpraca'),
   ];
 
   void _openSite(ChrononSite site) =>
@@ -60,14 +60,20 @@ class ChrononNavBar extends StatelessWidget {
                     onTap: () => _openSite(site),
                   ),
                 _NavLink(
-                  label: 'Source code',
+                  label: 'Kod źródłowy',
                   isCurrent: false,
                   onTap: () =>
                       ChrononLinks.open(ChrononConfig.repoUrl, newTab: true),
                 ),
                 const SizedBox(width: ChrononSpacing.md),
+                _NavLink(
+                  label: 'Zaloguj się',
+                  isCurrent: false,
+                  onTap: () => _openSite(ChrononSite.app),
+                ),
+                const SizedBox(width: ChrononSpacing.sm),
                 ChrononButton(
-                  label: 'Open app',
+                  label: 'Otwórz aplikację',
                   dense: true,
                   onPressed: () => _openSite(ChrononSite.app),
                 ),

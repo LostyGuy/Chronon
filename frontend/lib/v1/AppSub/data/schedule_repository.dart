@@ -1,8 +1,5 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
 import 'package:chronon/v1/AppSub/data/schedule_models.dart';
+import 'package:chronon/v1/Shared/network/api_client.dart';
 
 abstract class ScheduleRepository {
   Future<List<ScheduleGroup>> fetchGroups();
@@ -18,7 +15,13 @@ abstract class ScheduleRepository {
     bool sendNotification = true,
   });
   Future<ScheduleGroup> createSchedule(String name, String description);
+  Future<ScheduleGroup> joinSchedule(String inviteCode);
+  Future<String> generateInviteCode(String groupId);
   Future<void> leaveSchedule(String groupId);
+
+  /// Removes the event for good. To keep it on the timetable marked as
+  /// cancelled, use [updateEvent] instead.
+  Future<void> deleteEvent(ScheduleEvent event);
 }
 
 /// Offline/demo repository with realistic Polish university schedule data
@@ -223,7 +226,11 @@ class MockScheduleRepository implements ScheduleRepository {
   }) async {
     final idx = _events.indexWhere((e) => e.id == event.id);
     if (idx != -1) {
-      _events[idx] = event;
+      final stored = _events[idx];
+      // Editing one occurrence must not move the start of the series.
+      _events[idx] = stored.repeatPattern.isEmpty
+          ? event
+          : event.copyWith(start: stored.start, end: stored.end);
     }
     return event;
   }
@@ -251,39 +258,36 @@ class MockScheduleRepository implements ScheduleRepository {
   }
 
   @override
+  Future<ScheduleGroup> joinSchedule(String inviteCode) async {
+    return _groups.first;
+  }
+
+  @override
+  Future<String> generateInviteCode(String groupId) async {
+    return 'MOCK-CODE';
+  }
+
+  @override
   Future<void> leaveSchedule(String groupId) async {
     _groups.removeWhere((g) => g.id == groupId);
     _events.removeWhere((e) => e.groupId == groupId);
   }
+
+  @override
+  Future<void> deleteEvent(ScheduleEvent event) async {
+    _events.removeWhere((e) => e.id == event.id);
+  }
 }
 
-/// Live FastAPI `/api/v1/...` repository using `Authorization: Bearer <token>`.
+/// Live FastAPI `/api/v1/...` repository using [ApiClient] for auth & 401 handling.
 class ApiScheduleRepository implements ScheduleRepository {
-  ApiScheduleRepository({
-    required this.baseUrl,
-    required this.authToken,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  ApiScheduleRepository({required ApiClient api}) : _api = api;
 
-  final String baseUrl;
-  final String authToken;
-  final http.Client _client;
-
-  Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $authToken',
-      };
+  final ApiClient _api;
 
   @override
   Future<List<ScheduleGroup>> fetchGroups() async {
-    final res = await _client.get(
-      Uri.parse('$baseUrl/api/v1/groups'),
-      headers: _headers,
-    );
-    if (res.statusCode != 200) {
-      throw Exception('Failed to load groups (${res.statusCode})');
-    }
-    final list = jsonDecode(res.body) as List<dynamic>;
+    final list = await _api.get('/groups') as List<dynamic>;
     return list
         .map(
           (e) => ScheduleGroup(
@@ -303,27 +307,15 @@ class ApiScheduleRepository implements ScheduleRepository {
     String groupId,
     DateTime weekStart,
   ) async {
-    final uri = Uri.parse(
-      '$baseUrl/api/v1/groups/$groupId/events?week_start=${weekStart.toIso8601String()}',
-    );
-    final res = await _client.get(uri, headers: _headers);
-    if (res.statusCode != 200) {
-      throw Exception('Failed to load events (${res.statusCode})');
-    }
-    final list = jsonDecode(res.body) as List<dynamic>;
+    final list = await _api.get(
+      '/groups/$groupId/events?week_start=${weekStart.toIso8601String()}',
+    ) as List<dynamic>;
     return list.map(_eventFromJson).toList();
   }
 
   @override
   Future<List<ScheduleAlert>> fetchAlerts(String groupId) async {
-    final res = await _client.get(
-      Uri.parse('$baseUrl/api/v1/groups/$groupId/alerts'),
-      headers: _headers,
-    );
-    if (res.statusCode != 200) {
-      throw Exception('Failed to load alerts (${res.statusCode})');
-    }
-    final list = jsonDecode(res.body) as List<dynamic>;
+    final list = await _api.get('/groups/$groupId/alerts') as List<dynamic>;
     return list
         .map(
           (e) => ScheduleAlert(
@@ -340,14 +332,7 @@ class ApiScheduleRepository implements ScheduleRepository {
 
   @override
   Future<List<GroupMember>> fetchMembers(String groupId) async {
-    final res = await _client.get(
-      Uri.parse('$baseUrl/api/v1/groups/$groupId/members'),
-      headers: _headers,
-    );
-    if (res.statusCode != 200) {
-      throw Exception('Failed to load members (${res.statusCode})');
-    }
-    final list = jsonDecode(res.body) as List<dynamic>;
+    final list = await _api.get('/groups/$groupId/members') as List<dynamic>;
     return list
         .map(
           (e) => GroupMember(
@@ -368,19 +353,18 @@ class ApiScheduleRepository implements ScheduleRepository {
     ScheduleEvent event, {
     bool sendNotification = true,
   }) async {
-    final res = await _client.patch(
-      Uri.parse('$baseUrl/api/v1/events/${event.id}'),
-      headers: _headers,
-      body: jsonEncode({
+    await _api.patch(
+      '/events/${event.id}',
+      body: {
         'room': event.room,
         'change_status': event.changeStatus.name,
         'notes': event.notes,
+        'is_repeating': event.repeatPattern.isNotEmpty,
+        'repeat_pattern':
+            event.repeatPattern.isEmpty ? 'none' : event.repeatPattern,
         'send_notification': sendNotification,
-      }),
+      },
     );
-    if (res.statusCode != 200) {
-      throw Exception('Failed to update event (${res.statusCode})');
-    }
     return event;
   }
 
@@ -389,10 +373,9 @@ class ApiScheduleRepository implements ScheduleRepository {
     ScheduleEvent event, {
     bool sendNotification = true,
   }) async {
-    final res = await _client.post(
-      Uri.parse('$baseUrl/api/v1/groups/${event.groupId}/events'),
-      headers: _headers,
-      body: jsonEncode({
+    await _api.post(
+      '/groups/${event.groupId}/events',
+      body: {
         'title': event.title,
         'type': event.type.name,
         'subgroup': event.subgroup,
@@ -400,12 +383,12 @@ class ApiScheduleRepository implements ScheduleRepository {
         'end': event.end.toIso8601String(),
         'room': event.room,
         'building': event.building,
+        'is_repeating': event.repeatPattern.isNotEmpty,
+        'repeat_pattern':
+            event.repeatPattern.isEmpty ? 'none' : event.repeatPattern,
         'send_notification': sendNotification,
-      }),
+      },
     );
-    if (res.statusCode != 201 && res.statusCode != 200) {
-      throw Exception('Failed to create event (${res.statusCode})');
-    }
     return event;
   }
 
@@ -426,20 +409,19 @@ class ApiScheduleRepository implements ScheduleRepository {
       building: (map['building'] as String?) ?? '',
       instructor: (map['instructor'] as String?) ?? '',
       notes: (map['notes'] as String?) ?? '',
+      repeatPattern: map['is_repeating'] == false ||
+              map['repeat_pattern'] == 'none'
+          ? ''
+          : (map['repeat_pattern'] as String?) ?? '',
     );
   }
 
   @override
   Future<ScheduleGroup> createSchedule(String name, String description) async {
-    final res = await _client.post(
-      Uri.parse('$baseUrl/api/v1/schedules/create'),
-      headers: _headers,
-      body: jsonEncode({'name': name, 'description': description}),
-    );
-    if (res.statusCode != 200 && res.statusCode != 201) {
-      throw Exception('Failed to create schedule (${res.statusCode})');
-    }
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = await _api.post(
+      '/schedules/create',
+      body: {'name': name, 'description': description},
+    ) as Map<String, dynamic>;
     return ScheduleGroup(
       id: (data['id'] as String?) ?? '',
       name: (data['name'] as String?) ?? name,
@@ -450,13 +432,39 @@ class ApiScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  Future<void> leaveSchedule(String groupId) async {
-    final res = await _client.post(
-      Uri.parse('$baseUrl/api/v1/groups/$groupId/leave'),
-      headers: _headers,
+  Future<ScheduleGroup> joinSchedule(String inviteCode) async {
+    final data = await _api.post(
+      '/groups/join',
+      body: {'invite_code': inviteCode},
+    ) as Map<String, dynamic>;
+    return ScheduleGroup(
+      id: (data['id'] as String?) ?? '',
+      name: (data['name'] as String?) ?? '',
+      university: (data['university'] as String?) ?? '',
+      inviteCode: (data['invite_code'] as String?) ?? inviteCode,
+      subgroups: const ['Wszystkie'],
     );
-    if (res.statusCode != 200 && res.statusCode != 204) {
-      throw Exception('Failed to leave schedule (${res.statusCode})');
-    }
+  }
+
+  @override
+  Future<String> generateInviteCode(String groupId) async {
+    final data = await _api.post('/groups/$groupId/invite') as Map<String, dynamic>;
+    return (data['invite_code'] as String?) ?? '';
+  }
+
+  @override
+  Future<void> leaveSchedule(String groupId) async {
+    await _api.post('/groups/$groupId/leave');
+  }
+
+  @override
+  Future<void> deleteEvent(ScheduleEvent event) async {
+    await _api.post(
+      '/events/delete',
+      body: {
+        'schedule_id': int.tryParse(event.groupId) ?? event.groupId,
+        'event_id': int.tryParse(event.id) ?? event.id,
+      },
+    );
   }
 }

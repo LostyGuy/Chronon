@@ -31,6 +31,7 @@ class ScheduleEvent {
     required this.building,
     this.instructor = '',
     this.notes = '',
+    this.repeatPattern = '',
     this.changeStatus = ClassChangeStatus.none,
     this.auditLog = const [],
   });
@@ -46,6 +47,9 @@ class ScheduleEvent {
   final String building;
   final String instructor;
   final String notes;
+
+  /// See `Recurrence`. Empty for a one-off event.
+  final String repeatPattern;
   final ClassChangeStatus changeStatus;
   final List<AuditEntry> auditLog;
 
@@ -59,6 +63,7 @@ class ScheduleEvent {
     String? building,
     String? instructor,
     String? notes,
+    String? repeatPattern,
     ClassChangeStatus? changeStatus,
     List<AuditEntry>? auditLog,
   }) {
@@ -74,6 +79,7 @@ class ScheduleEvent {
       building: building ?? this.building,
       instructor: instructor ?? this.instructor,
       notes: notes ?? this.notes,
+      repeatPattern: repeatPattern ?? this.repeatPattern,
       changeStatus: changeStatus ?? this.changeStatus,
       auditLog: auditLog ?? this.auditLog,
     );

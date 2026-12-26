@@ -5,25 +5,25 @@ import 'package:flutter/material.dart';
 enum AppTab {
   timetable(
     path: '/timetable',
-    label: 'Timetable',
+    label: 'Plan zajęć',
     icon: Icons.calendar_month_outlined,
     selectedIcon: Icons.calendar_month_rounded,
   ),
   updates(
     path: '/updates',
-    label: 'Updates',
+    label: 'Aktualizacje',
     icon: Icons.notifications_none_rounded,
     selectedIcon: Icons.notifications_rounded,
   ),
   groups(
     path: '/groups',
-    label: 'Groups',
+    label: 'Moje grupy',
     icon: Icons.groups_outlined,
     selectedIcon: Icons.groups_rounded,
   ),
   settings(
     path: '/settings',
-    label: 'Settings',
+    label: 'Ustawienia',
     icon: Icons.settings_outlined,
     selectedIcon: Icons.settings_rounded,
   );
