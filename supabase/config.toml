@@ -72,8 +72,8 @@ enabled = true
 sql_paths = [
     "./seed/colors.sql",
     "./seed/roles.sql",
-    "./seed/groups.sql",
     "./seed/users.sql",
+    "./seed/groups.sql",
     "./seed/schedules.sql",
     "./seed/events.sql",
 ]

@@ -10,6 +10,7 @@ def test_create_group(db_session):
     try:
         services.create_group(
             name= "some name",
+            created_by= 1,
             db_session= db_session,
         )
 

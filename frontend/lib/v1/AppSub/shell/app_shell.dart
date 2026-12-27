@@ -121,7 +121,7 @@ class AppShell extends StatelessWidget {
                                 ),
                                 ValueListenableBuilder<String>(
                                   valueListenable: activeGroupName,
-                                  builder: (_, name, __) => Text(
+                                  builder: (_, name, _) => Text(
                                     name.split('—').last.trim(),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

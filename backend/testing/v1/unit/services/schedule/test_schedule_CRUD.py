@@ -54,7 +54,7 @@ def test_create_schedule(db_session):
             assert newly_created_schedule is not None, 'Newly Created Schedule returned None'
             assert newly_created_schedule[0] == new_schedule['name'], 'Could not retrieve the name of the schedule'
             assert newly_created_schedule[1] == new_schedule['description'], 'Could not retrieve the description of the schedule'
-            assert isinstance(newly_created_schedule[2], str), '`group_id` is not a string value'
+            assert isinstance(newly_created_schedule[2], int), '`group_id` is not a integer value'
         else:
             assert result == False, 'Created a schedule for inexisting user'
 

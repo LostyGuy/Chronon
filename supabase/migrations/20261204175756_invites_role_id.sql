@@ -1,1 +1,0 @@
-ALTER TABLE invites RENAME COLUMN role_id TO assigned_role_id

@@ -1,7 +1,9 @@
 from sqlalchemy import select, update, func, or_, Update
 from sqlalchemy.orm import Session
+import datetime as dt
 
 import backend.connection.v1.models as models
+from backend.timestamps import current_time
 
 
 def join_group_via_invite_code(user_id: int, invite_code: str, db_session: Session) -> tuple[bool, str]:
@@ -43,6 +45,7 @@ def join_group_via_invite_code(user_id: int, invite_code: str, db_session: Sessi
         user_id= user_id,
         group_id= invite_data.group_id,
         role_id= invite_data.assigned_role_id,
+        joined_at= current_time()
     )
     
     update_invite_count = db_session.execute(

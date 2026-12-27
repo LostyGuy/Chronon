@@ -20,28 +20,34 @@ def create_schedule(name: str, description: str, created_by: int, db_session: Se
     if not user_id:
         return False
     
-    group_uuid: str = str(uuid.uuid4())
-    new_group = models.Group(
-        name=name,
-        unique_uuid=group_uuid,
-        created_by=user_id,
+    new_group_uuid = services.create_group(
+        name= name,
+        created_by= created_by,
+        db_session= db_session,
+        commit= False
     )
-    db_session.add(new_group)
-    db_session.flush()
-    numeric_group_id = new_group.group_id
+    
+    new_group = db_session.execute(
+        select(
+            models.Group.group_id
+        ).where(
+            models.Group.unique_uuid == new_group_uuid
+        )
+    ).scalar_one()
+    numeric_group_id = new_group
 
     new_schedule = models.Schedule(
         name = name,
         description = description,
         status = "active",
-        group_id = numeric_group_id,
+        group_id = numeric_group_id, #!
         created_by = user_id,
     )
 
     add_creator = models.GroupMember(
         user_id = user_id,
         group_id = numeric_group_id,
-        role_id = 3,
+        role_id = 2,
         joined_at = datetime.now(timezone.utc),
     )
     

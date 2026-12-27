@@ -1,44 +1,46 @@
 from sqlalchemy import Column, BigInteger, String, DateTime, ForeignKey, Text, func, Boolean
+from sqlalchemy.orm import Mapped, mapped_column
+import datetime as dt
 
 from backend.connection.v1.connection import Base
 
 
 class Schedule(Base):
     __tablename__ = 'schedules'
-    schedule_id = Column(
+    schedule_id: Mapped[int] = mapped_column(
         BigInteger,
         primary_key= True,
         nullable= False,
         autoincrement= True,
     )
-    name = Column(
+    name: Mapped[str] = mapped_column(
         String,
         nullable= False,
     )
-    description = Column(
+    description: Mapped[str] = mapped_column(
         String,
         nullable= True,
     )
-    status = Column(
+    status: Mapped[str] = mapped_column(
         String,
         nullable= False,
     )
-    group_id = Column(
-        String,
-        ForeignKey("groups.unique_uuid"),
+    group_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("groups.group_id"),
         nullable= True,
     )
-    created_by = Column(
+    created_by: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("users.user_id"),
         nullable= False,
     )
-    created_at = Column(
+    created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone= True),
         nullable= False,
         server_default= func.now(),
     )
-    updated_at = Column(
+    updated_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone= True),
         nullable= True,
         server_default= func.now(),

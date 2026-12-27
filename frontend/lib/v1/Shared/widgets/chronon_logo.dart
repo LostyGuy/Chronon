@@ -20,7 +20,7 @@ class ChrononLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(size * 0.26);
 
-    final mark = Container(
+    final mark = SizedBox(
       width: size,
       height: size,
       child: Icon(
