@@ -18,7 +18,7 @@ async def send_test(data: EmailIn, owner: models.User = Depends(require_owner)):
 
 
 @router.post("/emails/send", status_code=202)
-def send(
+async def send(
     data: SendIn,
     background: BackgroundTasks,
     db: Session = Depends(get_db),
@@ -36,7 +36,8 @@ def send(
     if not emails:
         raise HTTPException(status_code=400, detail="No recipients")
     
-    background.add_task(send_email, emails, data.subject, data.html)
+    # background.add_task(send_email, emails, data.subject, data.html)
+    await send_email(emails, data.subject, data.html)
     return {"recipients": len(emails)}
 
 
