@@ -2,6 +2,7 @@ import os
 
 import httpx
 
+from backend.logging import log_info
 
 async def send_email(emails: list[str], subject: str, html: str) -> None:
     async with httpx.AsyncClient(timeout=30) as client:
@@ -25,6 +26,7 @@ async def send_email(emails: list[str], subject: str, html: str) -> None:
                     ],
                 },
             )
+            log_info(f"Brevo: {response.status_code} {response.text}")
             response.raise_for_status()
             
             
