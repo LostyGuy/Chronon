@@ -1,5 +1,7 @@
-from fastapi import APIRouter
-from backend.app.v1.routers import auth_invites, auth_login, groups, notifications, schedules, users, entrollment, events, statistics
+from fastapi import APIRouter, Depends
+
+from backend.security.v1.user_access import require_owner
+from backend.app.v1.routers import auth_invites, auth_login, groups, notifications, schedules, users, entrollment, events, statistics, admin
 
 
 router = APIRouter(prefix="/api/v1")
@@ -28,3 +30,6 @@ router.include_router(entrollment.router, prefix="/entrollment")
 
 #* ----STATISTICS----
 router.include_router(statistics.router, prefix="/statistics")
+
+#* ----ADMIN PANEL----
+router.include_router(admin.router, prefix="/admin", dependencies=[Depends(require_owner)])

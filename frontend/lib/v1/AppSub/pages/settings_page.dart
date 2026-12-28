@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:chronon/v1/AppSub/data/app_state.dart';
 import 'package:chronon/v1/AppSub/theme/app_theme.dart';
+import 'package:chronon/v1/AppSub/pages/admin_email_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.appState});
@@ -126,6 +127,20 @@ class SettingsPage extends StatelessWidget {
           ),
           icon: const Icon(Icons.logout_rounded),
           label: Text(s.signOut),
+        ),
+        if (user.roleId == 1)
+        ListTile(
+          leading: const Icon(Icons.mail_outline),
+          title: const Text('Send an email'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdminEmailPage(
+                apiUrl: '$baseUrl/api/v1/admin',
+                accessToken: accessToken,
+              ),
+            ),
+          ),
         ),
       ],
     );

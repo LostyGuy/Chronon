@@ -84,3 +84,8 @@ def require_role(*allowed_role_id: int):
             )
         return current_user
     return role_checker
+
+async def require_owner(user: models.User = Depends(get_current_user)) -> models.User:
+    if user.role_id != 1:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    return user
