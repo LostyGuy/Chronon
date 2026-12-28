@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+import httpx
 
 from backend.connection.v1.connection import get_db
 from backend.app.v1.schemas.admin import EmailIn, SendIn
@@ -37,7 +38,12 @@ async def send(
         raise HTTPException(status_code=400, detail="No recipients")
     
     # background.add_task(send_email, emails, data.subject, data.html)
-    await send_email(emails, data.subject, data.html)
+    try:
+        await send_email(emails, data.subject, data.html)
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(502, f"Brevo {e.response.status_code}: {e.response.text}")
+    except Exception as e:
+        raise HTTPException(502, f"{type(e).__name__}: {e}")
     return {"recipients": len(emails)}
 
 
