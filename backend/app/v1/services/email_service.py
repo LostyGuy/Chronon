@@ -10,7 +10,14 @@ async def send_email(emails: list[str], subject: str, html: str) -> None:
                 "https://api.brevo.com/v3/smtp/email",
                 headers={"api-key": os.environ["BREVO_API_KEY"]},
                 json={
-                    "sender": {"name": "Chronon", "email": "your-verified@sender.com"},
+                    "sender": {
+                        "name": "Chronon", 
+                        "email": os.getenv("SENDER_EMAIL")
+                    },
+                    "replyTo": {
+                        "name": "Chronon", 
+                        "email": os.getenv("RESPOND_TO_EMAIL")
+                    },
                     "subject": subject,
                     "htmlContent": html,
                     "messageVersions": [
