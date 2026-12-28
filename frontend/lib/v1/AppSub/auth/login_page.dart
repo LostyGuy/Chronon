@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -44,15 +45,15 @@ class _LoginPageState extends State<LoginPage> {
 
   String? _validateEmail(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Enter your email address';
-    if (!text.contains('@')) return 'Enter a valid email address';
+    if (text.isEmpty) return tr('Podaj adres e-mail', 'Enter your email address');
+    if (!text.contains('@')) return tr('Podaj poprawny adres e-mail', 'Enter a valid email address');
     return null;
   }
 
   String? _validatePassword(String? value) {
     final text = value ?? '';
-    if (text.isEmpty) return 'Enter your password';
-    if (text.length < 5) return 'Password is too short';
+    if (text.isEmpty) return tr('Podaj hasło', 'Enter your password');
+    if (text.length < 5) return tr('Hasło jest za krótkie', 'Password is too short');
     return null;
   }
 
@@ -87,6 +88,7 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         const Center(child: ChrononLogo(size: 44)),
         const SizedBox(height: ChrononSpacing.xl),
+        const Center(child: LanguageButton()),
         ChrononCard(
           child: AutofillGroup(
             child: Form(
@@ -94,14 +96,14 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Sign in',
+                  Text(
+                    tr('Zaloguj się', 'Sign in'),
                     textAlign: TextAlign.center,
                     style: ChrononTypography.title,
                   ),
                   const SizedBox(height: ChrononSpacing.sm),
-                  const Text(
-                    'Use the account you were invited with.',
+                  Text(
+                    tr('Użyj konta, na które otrzymałeś zaproszenie.', 'Use the account you were invited with.'),
                     textAlign: TextAlign.center,
                     style: ChrononTypography.caption,
                   ),
@@ -117,8 +119,8 @@ class _LoginPageState extends State<LoginPage> {
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
                     autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
+                    decoration: InputDecoration(
+                      labelText: tr('E-mail', 'Email'),
                       hintText: 'you@student.put.poznan.pl',
                     ),
                     validator: _validateEmail,
@@ -132,9 +134,9 @@ class _LoginPageState extends State<LoginPage> {
                     autofillHints: const [AutofillHints.password],
                     onFieldSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
-                      labelText: 'Password',
+                      labelText: tr('Hasło', 'Password'),
                       suffixIcon: IconButton(
-                        tooltip: _obscure ? 'Show password' : 'Hide password',
+                        tooltip: _obscure ? tr('Pokaż hasło', 'Show password') : tr('Ukryj hasło', 'Hide password'),
                         icon: Icon(
                           _obscure
                               ? Icons.visibility_outlined
@@ -147,7 +149,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: ChrononSpacing.lg),
                   ChrononButton(
-                    label: 'Sign in',
+                    label: tr('Zaloguj się', 'Sign in'),
                     expand: true,
                     loading: auth.isBusy,
                     onPressed: _submit,
@@ -158,15 +160,15 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         const SizedBox(height: ChrononSpacing.md),
-        const Text(
-          'No account yet? Ask your group owner for an invite.',
+        Text(
+          tr('Nie masz konta? Poproś właściciela grupy o zaproszenie.', 'No account yet? Ask your group owner for an invite.'),
           textAlign: TextAlign.center,
           style: ChrononTypography.caption,
         ),
         const SizedBox(height: ChrononSpacing.sm),
         Center(
           child: ChrononButton(
-            label: 'Back to chronon.com.pl',
+            label: tr('Wróć do chronon.com.pl', 'Back to chronon.com.pl'),
             variant: ChrononButtonVariant.ghost,
             dense: true,
             onPressed: () => ChrononLinks.open(ChrononConfig.wwwUrl),

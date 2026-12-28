@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronon/v1/Shared/network/api_client.dart';
@@ -52,7 +53,7 @@ class UpdatesController extends ChangeNotifier {
       error = e.message;
     } catch (_) {
       status = UpdatesStatus.error;
-      error = 'Something went wrong while loading updates.';
+      error = tr('Nie udało się wczytać aktualizacji.', 'Something went wrong while loading updates.');
     }
 
     if (_disposed || generation != _generation) return;

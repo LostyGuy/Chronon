@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
@@ -19,7 +20,7 @@ class ReplacesSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Changes get announced. Just not anywhere you can find them later.',
+            tr('Zmiany są ogłaszane. Tylko nie tam, gdzie da się je później znaleźć.', 'Changes get announced. Just not anywhere you can find them later.'),
             style: ChrononTypography.headlineFor(context),
           ),
           const SizedBox(height: ChrononSpacing.xl),
@@ -52,10 +53,10 @@ class ReplacesSection extends StatelessWidget {
 class _TodayPane extends StatelessWidget {
   const _TodayPane();
 
-  static const List<(String, String)> _items = [
-    ('A PDF from the dean’s office', 'Out of date the day after it is published.'),
-    ('A spreadsheet one person owns', 'Right only while that person has time.'),
-    ('A group chat', 'The change you need is two hundred messages up.'),
+  static List<(String, String)> get _items => [
+    (tr('PDF z dziekanatu', 'A PDF from the dean’s office'), tr('Nieaktualny dzień po publikacji.', 'Out of date the day after it is published.')),
+    (tr('Arkusz jednej osoby', 'A spreadsheet one person owns'), tr('Aktualny, dopóki ta osoba ma czas.', 'Right only while that person has time.')),
+    (tr('Czat grupowy', 'A group chat'), tr('Szukana zmiana jest dwieście wiadomości wyżej.', 'The change you need is two hundred messages up.')),
   ];
 
   @override
@@ -63,7 +64,7 @@ class _TodayPane extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Where changes live today', style: ChrononTypography.title),
+        Text(tr('Gdzie dziś lądują zmiany', 'Where changes live today'), style: ChrononTypography.title),
         const SizedBox(height: ChrononSpacing.md),
         for (var i = 0; i < _items.length; i++) ...[
           if (i > 0) const Divider(height: ChrononSpacing.lg + 8),
@@ -79,10 +80,10 @@ class _TodayPane extends StatelessWidget {
 class _ChrononPane extends StatelessWidget {
   const _ChrononPane();
 
-  static const List<String> _points = [
-    'The class representative edits the timetable once.',
-    'Every change is recorded in a log anyone in the group can read.',
-    'Members are notified when something moves.',
+  static List<String> get _points => [
+    tr('Starosta edytuje plan tylko raz.', 'The class representative edits the timetable once.'),
+    tr('Każda zmiana trafia do historii widocznej dla grupy.', 'Every change is recorded in a log anyone in the group can read.'),
+    tr('Członkowie dostają powiadomienia o zmianach.', 'Members are notified when something moves.'),
   ];
 
   @override
@@ -93,10 +94,10 @@ class _ChrononPane extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('With Chronon', style: ChrononTypography.title),
+          Text(tr('Z Chrononem', 'With Chronon'), style: ChrononTypography.title),
           const SizedBox(height: ChrononSpacing.sm),
-          const Text(
-            'One schedule, edited by the people who run the group.',
+          Text(
+            tr('Jeden plan, edytowany przez osoby prowadzące grupę.', 'One schedule, edited by the people who run the group.'),
             style: ChrononTypography.body,
           ),
           const SizedBox(height: ChrononSpacing.md),

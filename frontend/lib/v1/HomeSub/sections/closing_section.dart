@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/config/chronon_config.dart';
@@ -21,16 +22,15 @@ class ClosingSection extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              'Chronon is open-source and in beta.',
+              tr('Chronon jest otwartoźródłowy i w wersji beta.', 'Chronon is open-source and in beta.'),
               textAlign: TextAlign.center,
               style: ChrononTypography.headlineFor(context),
             ),
             const SizedBox(height: ChrononSpacing.md),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: const Text(
-                'Try the app, read the code, or write to us about bringing it '
-                'to your faculty.',
+              child: Text(
+                tr('Wypróbuj aplikację, przejrzyj kod lub napisz do nas o wdrożeniu na Twoim wydziale.', 'Try the app, read the code, or write to us about bringing it to your faculty.'),
                 textAlign: TextAlign.center,
                 style: ChrononTypography.body,
               ),
@@ -42,11 +42,11 @@ class ClosingSection extends StatelessWidget {
               runSpacing: ChrononSpacing.md,
               children: [
                 ChrononButton(
-                  label: 'Open Chronon',
+                  label: tr('Otwórz Chronon', 'Open Chronon'),
                   onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
                 ),
                 ChrononButton(
-                  label: 'View the source',
+                  label: tr('Zobacz kod', 'View the source'),
                   variant: ChrononButtonVariant.secondary,
                   onPressed: () =>
                       ChrononLinks.open(ChrononConfig.repoUrl, newTab: true),

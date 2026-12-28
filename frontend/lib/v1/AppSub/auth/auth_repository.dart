@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronon/v1/Shared/auth/token_store.dart';
@@ -31,7 +32,7 @@ class AuthRepository {
     if (json is! Map ||
         json['access_token'] is! String ||
         json['refresh_token'] is! String) {
-      throw const ApiException(500, 'Unexpected response from the server.');
+      throw ApiException(500, tr('Nieoczekiwana odpowiedź serwera.', 'Unexpected response from the server.'));
     }
     await _tokens.write(
       AuthTokens(

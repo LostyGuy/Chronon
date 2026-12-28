@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'package:chronon/v1/main.dart';
@@ -13,6 +14,7 @@ Future<void> main() async {
 
   // Clean URLs (/updates instead of /#/updates). Needs the SPA rewrite in
   // vercel.json. No-op on Android and iOS.
+  await loadLanguage();
   usePathUrlStrategy();
 
   runApp(ChrononApp(site: ChrononSite.resolve()));

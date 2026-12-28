@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -68,8 +69,8 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
       final responseBody = _decodeResponse(response.body);
       if (response.statusCode == 201) {
         if (responseBody?['message'] is! String) {
-          throw const FormatException(
-            'The server returned an invalid response.',
+          throw FormatException(
+            tr('Serwer zwrócił błędną odpowiedź.', 'The server returned an invalid response.'),
           );
         }
         if (mounted) setState(() => _submitted = true);
@@ -79,14 +80,14 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
           setState(() {
             _errorMessage = detail is String
                 ? detail
-                : 'Could not submit the form (HTTP ${response.statusCode}).';
+                : tr('Nie udało się wysłać formularza (HTTP ${response.statusCode}).', 'Could not submit the form (HTTP ${response.statusCode}).');
           });
         }
       }
     } on http.ClientException {
       if (mounted) {
         setState(
-          () => _errorMessage = 'Could not reach the server. Please try again.',
+          () => _errorMessage = tr('Brak połączenia z serwerem. Spróbuj ponownie.', 'Could not reach the server. Please try again.'),
         );
       }
     } on FormatException catch (error) {
@@ -141,14 +142,14 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Join the tester program',
+                  tr('Dołącz do testerów', 'Join the tester program'),
                   style: ChrononTypography.title,
                 ),
               ),
               IconButton(
-                tooltip: 'Close',
+                tooltip: tr('Zamknij', 'Close'),
                 onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -156,31 +157,31 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
           ),
           const SizedBox(height: ChrononSpacing.xs),
           Text(
-            'Help shape a clearer, more reliable way to keep up with your university schedule.',
+            tr('Pomóż stworzyć prostszy sposób śledzenia planu zajęć.', 'Help shape a clearer, more reliable way to keep up with your university schedule.'),
             style: ChrononTypography.body,
           ),
           const SizedBox(height: ChrononSpacing.lg),
           _textField(
             controller: _nameController,
-            label: 'Name',
+            label: tr('Imię', 'Name'),
             icon: Icons.person_outline_rounded,
             maxLength: 120,
             validator: (value) => value == null || value.trim().isEmpty
-                ? 'Enter your name.'
+                ? tr('Podaj imię.', 'Enter your name.')
                 : null,
           ),
           const SizedBox(height: ChrononSpacing.md),
           _textField(
             controller: _emailController,
-            label: 'E-mail',
+            label: tr('E-mail', 'E-mail'),
             icon: Icons.email_outlined,
             maxLength: 254,
             keyboardType: TextInputType.emailAddress,
             validator: (value) {
               final email = value?.trim() ?? '';
-              if (email.isEmpty) return 'Enter your e-mail address.';
+              if (email.isEmpty) return tr('Podaj adres e-mail.', 'Enter your e-mail address.');
               if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-                return 'Enter a valid e-mail address.';
+                return tr('Podaj poprawny adres e-mail.', 'Enter a valid e-mail address.');
               }
               return null;
             },
@@ -188,7 +189,7 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
           const SizedBox(height: ChrononSpacing.md),
           _textField(
             controller: _universityController,
-            label: 'University (optional)',
+            label: tr('Uczelnia (opcjonalnie)', 'University (optional)'),
             icon: Icons.school_outlined,
             maxLength: 160,
           ),
@@ -202,12 +203,12 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
             checkColor: ChrononColors.onAccent,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text(
-              'I agree to receive occasional marketing e-mails.',
+            title: Text(
+              tr('Zgadzam się na okazjonalne e-maile marketingowe.', 'I agree to receive occasional marketing e-mails.'),
               style: ChrononTypography.label,
             ),
-            subtitle: const Text(
-              'Optional. You can leave this unchecked.',
+            subtitle: Text(
+              tr('Opcjonalne. Możesz nie zaznaczać.', 'Optional. You can leave this unchecked.'),
               style: ChrononTypography.caption,
             ),
           ),
@@ -220,16 +221,16 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
           ],
           const SizedBox(height: ChrononSpacing.md),
           ChrononButton(
-            label: 'Submit registration',
+            label: tr('Wyślij zgłoszenie', 'Submit registration'),
             icon: Icons.how_to_reg_rounded,
             loading: _isSubmitting,
             expand: true,
             onPressed: _isSubmitting ? null : _submitForm,
           ),
           const SizedBox(height: ChrononSpacing.sm),
-          const Center(
+          Center(
             child: Text(
-              'Your details are used to manage tester registrations.',
+              tr('Dane służą do obsługi rejestracji testerów.', 'Your details are used to manage tester registrations.'),
               textAlign: TextAlign.center,
               style: ChrononTypography.caption,
             ),
@@ -275,16 +276,16 @@ class _TesterEnrollmentDialogState extends State<_TesterEnrollmentDialog> {
           size: 48,
         ),
         const SizedBox(height: ChrononSpacing.md),
-        const Text('You’re on the list!', style: ChrononTypography.title),
+        Text(tr('Jesteś na liście!', 'You’re on the list!'), style: ChrononTypography.title),
         const SizedBox(height: ChrononSpacing.sm),
-        const Text(
-          'Thanks for signing up to test Chronon. Your registration has been saved.',
+        Text(
+          tr('Dziękujemy za zgłoszenie do testów Chronon. Rejestracja została zapisana.', 'Thanks for signing up to test Chronon. Your registration has been saved.'),
           textAlign: TextAlign.center,
           style: ChrononTypography.body,
         ),
         const SizedBox(height: ChrononSpacing.lg),
         ChrononButton(
-          label: 'Close',
+          label: tr('Zamknij', 'Close'),
           variant: ChrononButtonVariant.secondary,
           onPressed: () => Navigator.pop(context),
         ),

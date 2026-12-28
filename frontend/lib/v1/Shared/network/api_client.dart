@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -169,11 +170,11 @@ class ApiClient {
       final streamed = await _client.send(request).timeout(_timeout);
       response = await http.Response.fromStream(streamed);
     } on TimeoutException {
-      throw const ApiException(0, 'The server took too long to respond.');
+      throw ApiException(0, tr('Serwer zbyt długo nie odpowiada.', 'The server took too long to respond.'));
     } catch (_) {
-      throw const ApiException(
+      throw ApiException(
         0,
-        'Cannot reach the server. Check your connection and try again.',
+        tr('Brak połączenia z serwerem. Sprawdź sieć i spróbuj ponownie.', 'Cannot reach the server. Check your connection and try again.'),
       );
     }
     return response;
@@ -196,11 +197,11 @@ class ApiClient {
       if (detail is String && detail.isNotEmpty) return detail;
     }
     return switch (status) {
-      401 => 'Your session is no longer valid.',
-      403 => 'You don’t have permission to do that.',
-      404 => 'This resource was not found on the server.',
-      >= 500 => 'The server had a problem. Try again later.',
-      _ => 'The request failed ($status).',
+      401 => tr('Sesja jest już nieważna.', 'Your session is no longer valid.'),
+      403 => tr('Nie masz do tego uprawnień.', 'You don’t have permission to do that.'),
+      404 => tr('Nie znaleziono zasobu na serwerze.', 'This resource was not found on the server.'),
+      >= 500 => tr('Błąd serwera. Spróbuj później.', 'The server had a problem. Try again later.'),
+      _ => tr('Żądanie nie powiodło się ($status).', 'The request failed ($status).'),
     };
   }
 

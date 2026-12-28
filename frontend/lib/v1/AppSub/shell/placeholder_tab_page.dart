@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
@@ -31,7 +32,7 @@ class PlaceholderTabPage extends StatelessWidget {
               Icon(tab.icon, size: 36, color: ChrononColors.textDim),
               const SizedBox(height: ChrononSpacing.md),
               Text(
-                'Coming soon',
+                tr('Wkrótce', 'Coming soon'),
                 style: ChrononTypography.title,
                 textAlign: TextAlign.center,
               ),

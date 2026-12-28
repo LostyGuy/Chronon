@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_tokens.dart';
@@ -43,12 +44,12 @@ class _UpdatesPageState extends State<UpdatesPage> {
         return ListView(
           children: [
             AppPageHeader(
-              title: 'Updates',
+              title: tr('Aktualizacje', 'Updates'),
               subtitle:
-                  'Every change made to your groups’ schedules, newest first.',
+                  tr('Wszystkie zmiany w planach Twoich grup, od najnowszych.', 'Every change made to your groups’ schedules, newest first.'),
               actions: [
                 ChrononButton(
-                  label: 'Refresh',
+                  label: tr('Odśwież', 'Refresh'),
                   icon: Icons.refresh_rounded,
                   variant: ChrononButtonVariant.secondary,
                   dense: true,
@@ -60,7 +61,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
             if (controller.error != null) ...[
               ChrononNotice(
                 message: controller.error!,
-                actionLabel: 'Retry',
+                actionLabel: tr('Spróbuj ponownie', 'Retry'),
                 onAction: controller.refresh,
               ),
               const SizedBox(height: ChrononSpacing.md),
@@ -75,7 +76,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
               Padding(
                 padding: const EdgeInsets.only(top: ChrononSpacing.md),
                 child: Text(
-                  'Last synced ${ChrononDates.relative(lastSynced).toLowerCase()}',
+                  tr('Ostatnia synchronizacja ${ChrononDates.relative(lastSynced).toLowerCase()}', 'Last synced ${ChrononDates.relative(lastSynced).toLowerCase()}'),
                   style: ChrononTypography.caption,
                 ),
               ),

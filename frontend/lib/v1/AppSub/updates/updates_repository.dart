@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:chronon/v1/Shared/network/api_client.dart';
 import 'package:chronon/v1/AppSub/updates/schedule_update.dart';
 
@@ -34,7 +35,7 @@ class ApiUpdatesRepository implements UpdatesRepository {
       _ => null,
     };
     if (list is! List) {
-      throw const ApiException(500, 'Unexpected response from the server.');
+      throw ApiException(500, tr('Nieoczekiwana odpowiedź serwera.', 'Unexpected response from the server.'));
     }
 
     final updates = <ScheduleUpdate>[

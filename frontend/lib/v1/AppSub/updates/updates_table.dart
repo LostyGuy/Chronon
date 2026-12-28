@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
@@ -19,11 +20,11 @@ class UpdatesTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChrononTable(
-      columns: const [
-        ChrononTableColumn(label: 'When', flex: 3),
-        ChrononTableColumn(label: 'Update', flex: 8),
-        ChrononTableColumn(label: 'Event', flex: 2, hideOnCompact: true),
-        ChrononTableColumn(label: 'Sent to', flex: 3, hideOnCompact: true),
+      columns: [
+        ChrononTableColumn(label: tr('Kiedy', 'When'), flex: 3),
+        ChrononTableColumn(label: tr('Zmiana', 'Update'), flex: 8),
+        ChrononTableColumn(label: tr('Zajęcia', 'Event'), flex: 2, hideOnCompact: true),
+        ChrononTableColumn(label: tr('Wysłano do', 'Sent to'), flex: 3, hideOnCompact: true),
       ],
       rows: [
         for (final update in updates)
@@ -44,7 +45,7 @@ class _EmptyUpdates extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: [
         Icon(
           Icons.notifications_none_rounded,
@@ -52,11 +53,10 @@ class _EmptyUpdates extends StatelessWidget {
           color: ChrononColors.textDim,
         ),
         SizedBox(height: ChrononSpacing.sm),
-        Text('No updates yet', style: ChrononTypography.title),
+        Text(tr('Brak aktualizacji', 'No updates yet'), style: ChrononTypography.title),
         SizedBox(height: ChrononSpacing.xs),
         Text(
-          'Changes to your groups’ schedules will appear here as soon as '
-          'they are made.',
+          tr('Tu pojawią się zmiany w planach Twoich grup.', 'Changes to your groups’ schedules will appear here as soon as they are made.'),
           textAlign: TextAlign.center,
           style: ChrononTypography.body,
         ),

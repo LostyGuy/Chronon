@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
@@ -60,8 +61,9 @@ class AppShell extends StatelessWidget {
         appBar: AppBar(
           title: const ChrononLogo(size: 28),
           actions: [
+            const LanguageButton(),
             IconButton(
-              tooltip: 'Sign out',
+              tooltip: tr('Wyloguj się', 'Sign out'),
               icon: const Icon(Icons.logout_rounded),
               onPressed: _signOut,
             ),
@@ -76,7 +78,7 @@ class AppShell extends StatelessWidget {
               NavigationDestination(
                 icon: Icon(tab.icon),
                 selectedIcon: Icon(tab.selectedIcon),
-                label: tab.label,
+                label: trTab(tab.label),
               ),
           ],
         ),
@@ -107,7 +109,7 @@ class AppShell extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: ChrononColors.navyBorder),
                           ),
-                          child: const Icon(Icons.calendar_today_outlined),
+                          child: const ChrononMark(size: 28),
                         ),
                         if (extended) ...[
                           const SizedBox(width: 14),
@@ -121,7 +123,7 @@ class AppShell extends StatelessWidget {
                                 ),
                                 ValueListenableBuilder<String>(
                                   valueListenable: activeGroupName,
-                                  builder: (_, name, _) => Text(
+                                  builder: (_, name, __) => Text(
                                     name.split('—').last.trim(),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -140,7 +142,7 @@ class AppShell extends StatelessWidget {
                   for (final tab in tabs)
                     _SideItem(
                       icon: tab.icon,
-                      label: tab.label,
+                      label: trTab(tab.label),
                       extended: extended,
                       selected: tab == current,
                       onTap: () => _select(context, tab),
@@ -148,10 +150,11 @@ class AppShell extends StatelessWidget {
                   const Spacer(),
                   const Divider(),
                   const SizedBox(height: 8),
+                  const Center(child: LanguageButton()),
                   _UserItem(services: services, extended: extended),
                   _SideItem(
                     icon: Icons.logout_rounded,
-                    label: 'Wyloguj się',
+                    label: tr('Wyloguj się', 'Sign out'),
                     extended: extended,
                     onTap: _signOut,
                   ),
@@ -179,7 +182,7 @@ class _UserItem extends StatefulWidget {
 }
 
 class _UserItemState extends State<_UserItem> {
-  String _name = 'Użytkownik';
+  String? _name;
 
   @override
   void initState() {
@@ -202,7 +205,7 @@ class _UserItemState extends State<_UserItem> {
   @override
   Widget build(BuildContext context) => _SideItem(
         icon: Icons.person_outline_rounded,
-        label: _name,
+        label: _name ?? tr('Użytkownik', 'User'),
         extended: widget.extended,
         selected: true,
         accent: false,
@@ -301,14 +304,26 @@ class _TabBodyState extends State<_TabBody> {
     return switch (widget.tab) {
       AppTab.updates => UpdatesPage(controller: widget.services.updates),
       AppTab.timetable => TimetablePage(appState: _appState),
-      AppTab.groups => const PlaceholderTabPage(
+      AppTab.groups => PlaceholderTabPage(
           tab: AppTab.groups,
-          description: 'Your groups and subscriptions will live here.',
+          description: tr('Tu pojawią się Twoje grupy i subskrypcje.', 'Your groups and subscriptions will live here.'),
         ),
-      AppTab.settings => const PlaceholderTabPage(
+      AppTab.settings => PlaceholderTabPage(
           tab: AppTab.settings,
-          description: 'Profile, theme and calendar (.ics) export will live here.',
+          description: tr('Tu pojawią się profil, motyw i eksport kalendarza (.ics).', 'Profile, theme and calendar (.ics) export will live here.'),
         ),
     };
   }
 }
+
+/// English names for the Polish tab labels.
+String trTab(String label) => tr(
+      label,
+      const {
+            'Plan zajęć': 'Timetable',
+            'Aktualizacje': 'Updates',
+            'Moje grupy': 'My groups',
+            'Ustawienia': 'Settings',
+          }[label] ??
+          label,
+    );

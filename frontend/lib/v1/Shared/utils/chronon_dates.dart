@@ -1,11 +1,13 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
+
 /// Small date formatting helpers (no `intl` dependency).
 class ChrononDates {
   ChrononDates._();
 
-  static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
+  static List<String> get _months => isPolish
+      ? const ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru']
+      : const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /// "Today, 08:12", "Yesterday, 17:40", "12 Nov, 09:05" or
   /// "12 Nov 2025, 09:05" for other years. Shown in the viewer's local time.
@@ -20,8 +22,8 @@ class ChrononDates {
     final daysAgo = dayNow.difference(dayThen).inDays;
 
     final clock = '${_two(local.hour)}:${_two(local.minute)}';
-    if (daysAgo == 0) return 'Today, $clock';
-    if (daysAgo == 1) return 'Yesterday, $clock';
+    if (daysAgo == 0) return tr('Dziś, $clock', 'Today, $clock');
+    if (daysAgo == 1) return tr('Wczoraj, $clock', 'Yesterday, $clock');
 
     final date = '${local.day} ${_months[local.month - 1]}';
     final withYear = local.year == today.year ? date : '$date ${local.year}';

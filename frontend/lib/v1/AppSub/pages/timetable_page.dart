@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/AppSub/data/app_state.dart';
@@ -176,8 +177,8 @@ class _TimetablePageState extends State<TimetablePage> {
 
   String _formatWeekRange() {
     final end = _weekStart.add(const Duration(days: 6));
-    const monthsPl = [
-      'sty',
+    final monthsPl = isPolish
+        ? ['sty',
       'lut',
       'mar',
       'kwi',
@@ -188,8 +189,8 @@ class _TimetablePageState extends State<TimetablePage> {
       'wrz',
       'paź',
       'lis',
-      'gru',
-    ];
+      'gru']
+        : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final m = monthsPl[end.month - 1];
     final startMonth = _weekStart.month == end.month
         ? ''
@@ -214,7 +215,7 @@ class _TimetablePageState extends State<TimetablePage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Zamknij',
+                  tooltip: tr('Zamknij', 'Close'),
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -257,7 +258,7 @@ class _TimetablePageState extends State<TimetablePage> {
         _groups.where((g) => _visibleGroupIds.contains(g.id)).toList();
     final groupName = shown.length == 1
         ? shown.first.name
-        : 'Widoczne: ${shown.length}';
+        : tr('Widoczne: ${shown.length}', 'Visible: ${shown.length}');
     if (activeGroupName.value != groupName) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => activeGroupName.value = groupName,
@@ -271,7 +272,7 @@ class _TimetablePageState extends State<TimetablePage> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Dodaj wydarzenie'),
+              label: Text(tr('Dodaj wydarzenie', 'Add event')),
             )
           : null,
       body: Column(
@@ -299,8 +300,7 @@ class _TimetablePageState extends State<TimetablePage> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Widoczne kalendarze '
-                              '(${_visibleGroupIds.length}/${_groups.length})',
+                              tr('Widoczne kalendarze (${_visibleGroupIds.length}/${_groups.length})', 'Visible calendars (${_visibleGroupIds.length}/${_groups.length})'),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -343,29 +343,29 @@ class _TimetablePageState extends State<TimetablePage> {
                   child: Text(s.today),
                 ),
                 PopupMenuButton<VoidCallback>(
-                  tooltip: 'Kalendarze',
+                  tooltip: tr('Kalendarze', 'Calendars'),
                   icon: const Icon(Icons.more_horiz_rounded),
                   onSelected: (action) => action(),
                   itemBuilder: (_) => [
                     PopupMenuItem(
                       value: () => _showAddCalendarChoiceDialog(context),
-                      child: const Text('Dodaj kalendarz'),
+                      child: Text(tr('Dodaj kalendarz', 'Add calendar')),
                     ),
                     if (_canEdit && _groups.isNotEmpty)
                       PopupMenuItem(
                         value: () => _showInviteCodeDialog(context),
-                        child: const Text('Kod zaproszenia'),
+                        child: Text(tr('Kod zaproszenia', 'Invite code')),
                       ),
                     if (widget.appState.activeGroupId != '__all__' &&
                         _groups.isNotEmpty)
                       PopupMenuItem(
                         value: () async {
-                          final group = await _pickGroup('Który plan opuścić?');
+                          final group = await _pickGroup(tr('Który plan opuścić?', 'Leave which calendar?'));
                           if (group != null && context.mounted) {
                             await _confirmLeaveSchedule(context, group.id);
                           }
                         },
-                        child: const Text('Opuść kalendarz'),
+                        child: Text(tr('Opuść kalendarz', 'Leave calendar')),
                       ),
                   ],
                 ),
@@ -403,7 +403,7 @@ class _TimetablePageState extends State<TimetablePage> {
                                   ...g.subgroups,
                             }) ...[
                               ChoiceChip(
-                                label: Text(sub),
+                                label: Text(sub == 'Wszystkie' ? tr('Wszystkie', 'All') : sub),
                                 selected:
                                     widget.appState.selectedSubgroup == sub,
                                 onSelected: (_) {
@@ -421,7 +421,7 @@ class _TimetablePageState extends State<TimetablePage> {
                       FilledButton.icon(
                         onPressed: () => _showCreateEventDialog(context),
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Dodaj zajęcia'),
+                        label: Text(tr('Dodaj zajęcia', 'Add class')),
                       ),
                   ],
                 ),
@@ -501,14 +501,14 @@ class _TimetablePageState extends State<TimetablePage> {
             padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Szczegóły zajęć',
+                    tr('Szczegóły zajęć', 'Class details'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Zamknij',
+                  tooltip: tr('Zamknij', 'Close'),
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => setState(() => _selectedEventId = null),
                 ),
@@ -542,7 +542,7 @@ class _TimetablePageState extends State<TimetablePage> {
   }
 
   Future<void> _showInviteCodeDialog(BuildContext context) async {
-    final activeGroup = await _pickGroup('Kod dla którego planu?');
+    final activeGroup = await _pickGroup(tr('Kod dla którego planu?', 'Code for which calendar?'));
     if (activeGroup == null) return;
     try {
       final code =
@@ -551,7 +551,7 @@ class _TimetablePageState extends State<TimetablePage> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Kod zaproszenia — ${activeGroup.name}'),
+          title: Text(tr('Kod zaproszenia — ${activeGroup.name}', 'Invite code — ${activeGroup.name}')),
           content: SelectableText(
             code,
             style: AppTheme.tabularTime.copyWith(fontSize: 20),
@@ -567,7 +567,7 @@ class _TimetablePageState extends State<TimetablePage> {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Nie udało się wygenerować kodu: $e')),
+        SnackBar(content: Text(tr('Nie udało się wygenerować kodu: $e', 'Could not generate a code: $e'))),
       );
     }
   }
@@ -576,9 +576,9 @@ class _TimetablePageState extends State<TimetablePage> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Dodaj kalendarz'),
-        content: const Text(
-          'Czy chcesz utworzyć nowy kalendarz, czy dołączyć za pomocą kodu zaproszenia?',
+        title: Text(tr('Dodaj kalendarz', 'Add calendar')),
+        content: Text(
+          tr('Czy chcesz utworzyć nowy kalendarz, czy dołączyć za pomocą kodu zaproszenia?', 'Create a new calendar or join with an invite code?'),
         ),
         actions: [
           TextButton(
@@ -588,7 +588,7 @@ class _TimetablePageState extends State<TimetablePage> {
           OutlinedButton.icon(
             onPressed: () => Navigator.of(ctx).pop('invite'),
             icon: const Icon(Icons.vpn_key_rounded, size: 18),
-            label: const Text('Kod zaproszenia'),
+            label: Text(tr('Kod zaproszenia', 'Invite code')),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop('create'),
@@ -611,13 +611,13 @@ class _TimetablePageState extends State<TimetablePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Dołącz kodem zaproszenia'),
+        title: Text(tr('Dołącz kodem zaproszenia', 'Join with invite code')),
         content: TextField(
           controller: codeCtrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Kod zaproszenia',
-            hintText: 'np. INF-2026',
+          decoration: InputDecoration(
+            labelText: tr('Kod zaproszenia', 'Invite code'),
+            hintText: tr('np. INF-2026', 'e.g. INF-2026'),
           ),
         ),
         actions: [
@@ -631,7 +631,7 @@ class _TimetablePageState extends State<TimetablePage> {
                 Navigator.of(ctx).pop(true);
               }
             },
-            child: const Text('Dołącz'),
+            child: Text(tr('Dołącz', 'Join')),
           ),
         ],
       ),
@@ -649,7 +649,7 @@ class _TimetablePageState extends State<TimetablePage> {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Nie udało się dołączyć: $e')),
+        SnackBar(content: Text(tr('Nie udało się dołączyć: $e', 'Could not join: $e'))),
       );
     }
   }
@@ -680,7 +680,7 @@ class _TimetablePageState extends State<TimetablePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Widoczne kalendarze'),
+          title: Text(tr('Widoczne kalendarze', 'Visible calendars')),
           content: SizedBox(
             width: 340,
             child: SingleChildScrollView(
@@ -720,8 +720,8 @@ class _TimetablePageState extends State<TimetablePage> {
               }),
               child: Text(
                 tempSelected.length == _groups.length
-                    ? 'Odznacz wszystkie'
-                    : 'Zaznacz wszystkie',
+                    ? tr('Odznacz wszystkie', 'Deselect all')
+                    : tr('Zaznacz wszystkie', 'Select all'),
               ),
             ),
             TextButton(
@@ -753,19 +753,19 @@ class _TimetablePageState extends State<TimetablePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Dodaj plan'),
+        title: Text(tr('Dodaj plan', 'Add calendar')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameCtrl,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Nazwa planu'),
+              decoration: InputDecoration(labelText: tr('Nazwa planu', 'Calendar name')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: descCtrl,
-              decoration: const InputDecoration(labelText: 'Opis / uczelnia'),
+              decoration: InputDecoration(labelText: tr('Opis / uczelnia', 'Description / university')),
             ),
           ],
         ),
@@ -803,8 +803,8 @@ class _TimetablePageState extends State<TimetablePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Opuść plan'),
-        content: const Text('Czy na pewno chcesz opuścić wybrany plan?'),
+        title: Text(tr('Opuść plan', 'Leave calendar')),
+        content: Text(tr('Czy na pewno chcesz opuścić wybrany plan?', 'Do you really want to leave this calendar?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -845,7 +845,7 @@ class _TimetablePageState extends State<TimetablePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Dodaj zajęcia'),
+          title: Text(tr('Dodaj zajęcia', 'Add class')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -853,12 +853,12 @@ class _TimetablePageState extends State<TimetablePage> {
                 TextField(
                   controller: titleCtrl,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Tytuł'),
+                  decoration: InputDecoration(labelText: tr('Tytuł', 'Title')),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<ClassType>(
                   initialValue: selectedType,
-                  decoration: const InputDecoration(labelText: 'Typ'),
+                  decoration: InputDecoration(labelText: tr('Typ', 'Type')),
                   items: ClassType.values
                       .map((t) => DropdownMenuItem(value: t, child: Text(t.name)))
                       .toList(),
@@ -905,7 +905,7 @@ class _TimetablePageState extends State<TimetablePage> {
                           }
                         },
                         icon: const Icon(Icons.access_time_rounded, size: 16),
-                        label: Text('Od: ${startTime.format(ctx)}'),
+                        label: Text(tr('Od: ${startTime.format(ctx)}', 'From: ${startTime.format(ctx)}')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -921,7 +921,7 @@ class _TimetablePageState extends State<TimetablePage> {
                           }
                         },
                         icon: const Icon(Icons.access_time_rounded, size: 16),
-                        label: Text('Do: ${endTime.format(ctx)}'),
+                        label: Text(tr('Do: ${endTime.format(ctx)}', 'To: ${endTime.format(ctx)}')),
                       ),
                     ),
                   ],
@@ -929,13 +929,13 @@ class _TimetablePageState extends State<TimetablePage> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: recurrence,
-                  decoration: const InputDecoration(labelText: 'Powtarzanie'),
-                  items: const [
-                    DropdownMenuItem(value: 'none', child: Text('Jednorazowo')),
-                    DropdownMenuItem(value: 'weekly', child: Text('Co tydzień')),
+                  decoration: InputDecoration(labelText: tr('Powtarzanie', 'Repeat')),
+                  items: [
+                    DropdownMenuItem(value: 'none', child: Text(tr('Jednorazowo', 'Once'))),
+                    DropdownMenuItem(value: 'weekly', child: Text(tr('Co tydzień', 'Weekly'))),
                     DropdownMenuItem(
-                        value: 'biweekly', child: Text('Co 2 tygodnie')),
-                    DropdownMenuItem(value: 'monthly', child: Text('Co miesiąc')),
+                        value: 'biweekly', child: Text(tr('Co 2 tygodnie', 'Every 2 weeks'))),
+                    DropdownMenuItem(value: 'monthly', child: Text(tr('Co miesiąc', 'Monthly'))),
                   ],
                   onChanged: (v) {
                     if (v != null) setDialogState(() => recurrence = v);
@@ -944,34 +944,34 @@ class _TimetablePageState extends State<TimetablePage> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: roomCtrl,
-                  decoration: const InputDecoration(labelText: 'Sala'),
+                  decoration: InputDecoration(labelText: tr('Sala', 'Room')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: buildingCtrl,
-                  decoration: const InputDecoration(labelText: 'Budynek'),
+                  decoration: InputDecoration(labelText: tr('Budynek', 'Building')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: instructorCtrl,
-                  decoration: const InputDecoration(labelText: 'Prowadzący'),
+                  decoration: InputDecoration(labelText: tr('Prowadzący', 'Instructor')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: subgroupCtrl,
-                  decoration: const InputDecoration(labelText: 'Podgrupa'),
+                  decoration: InputDecoration(labelText: tr('Podgrupa', 'Subgroup')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: notesCtrl,
-                  decoration: const InputDecoration(labelText: 'Notatki'),
+                  decoration: InputDecoration(labelText: tr('Notatki', 'Notes')),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: targetGroupId.isEmpty ? null : targetGroupId,
                   isExpanded: true,
                   decoration:
-                      const InputDecoration(labelText: 'Dodaj do planu'),
+                      InputDecoration(labelText: tr('Dodaj do planu', 'Add to calendar')),
                   items: [
                     for (final g in _groups)
                       DropdownMenuItem(
@@ -1224,9 +1224,9 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
         .toList();
 
     final days = [for (var i = 0; i < 7; i++) i];
-    // 08:00-18:00, widened if a class falls outside.
-    var first = 8;
-    var last = 18;
+    // 07:00-20:00, widened if a class falls outside.
+    var first = 7;
+    var last = 20;
     for (final e in widget.events) {
       if (e.start.hour < first) first = e.start.hour;
       if (e.end.hour + 1 > last) last = e.end.hour + 1;
@@ -1288,7 +1288,7 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
                       width: _axisWidth,
                       child: Stack(
                         children: [
-                          for (var h = first; h < last; h += 2)
+                          for (var h = first; h < last; h++)
                             Positioned(
                               top: (h - first) * _hourHeight,
                               left: 0,
@@ -1536,11 +1536,11 @@ class _EventInspectorState extends State<_EventInspector> {
     final everything = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Usuń zajęcia'),
+        title: Text(tr('Usuń zajęcia', 'Delete class')),
         content: Text(
           repeats
-              ? '„${ev.title}” się powtarza. Co chcesz usunąć?'
-              : '„${ev.title}” zniknie z planu. Tej operacji nie można cofnąć.',
+              ? tr('„${ev.title}” się powtarza. Co chcesz usunąć?', '“${ev.title}” repeats. What do you want to delete?')
+              : tr('„${ev.title}” zniknie z planu. Tej operacji nie można cofnąć.', '“${ev.title}” will be removed. This cannot be undone.'),
         ),
         actions: [
           TextButton(
@@ -1550,12 +1550,12 @@ class _EventInspectorState extends State<_EventInspector> {
           if (repeats)
             OutlinedButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Tylko te zajęcia'),
+              child: Text(tr('Tylko te zajęcia', 'Only this class')),
             ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: danger,
-            child: Text(repeats ? 'Całą serię' : 'Usuń'),
+            child: Text(repeats ? tr('Całą serię', 'Whole series') : tr('Usuń', 'Delete')),
           ),
         ],
       ),
@@ -1568,8 +1568,8 @@ class _EventInspectorState extends State<_EventInspector> {
         final pattern = Recurrence.exclude(ev.repeatPattern, ev.start);
         if (pattern.length > Recurrence.maxLength) {
           messenger.showSnackBar(
-            const SnackBar(
-              content: Text('Ta seria ma już zbyt wiele wyjątków.'),
+            SnackBar(
+              content: Text(tr('Ta seria ma już zbyt wiele wyjątków.', 'This series already has too many exceptions.')),
             ),
           );
           return;
@@ -1582,7 +1582,7 @@ class _EventInspectorState extends State<_EventInspector> {
       onDeleted(ev.id);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Nie udało się usunąć zajęć: $e')),
+        SnackBar(content: Text(tr('Nie udało się usunąć zajęć: $e', 'Could not delete the class: $e'))),
       );
     }
   }
@@ -1652,7 +1652,7 @@ class _EventInspectorState extends State<_EventInspector> {
                     context: context,
                     builder: (ctx) => StatefulBuilder(
                       builder: (ctx, setDialogState) => AlertDialog(
-                        title: const Text('Edytuj zajęcia'),
+                        title: Text(tr('Edytuj zajęcia', 'Edit class')),
                         content: SingleChildScrollView(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -1661,13 +1661,13 @@ class _EventInspectorState extends State<_EventInspector> {
                                 controller: titleCtrl,
                                 autofocus: true,
                                 decoration:
-                                    const InputDecoration(labelText: 'Tytuł'),
+                                    InputDecoration(labelText: tr('Tytuł', 'Title')),
                               ),
                               const SizedBox(height: 8),
                               DropdownButtonFormField<ClassType>(
                                 initialValue: selectedType,
                                 decoration:
-                                    const InputDecoration(labelText: 'Typ'),
+                                    InputDecoration(labelText: tr('Typ', 'Type')),
                                 items: ClassType.values
                                     .map(
                                       (t) => DropdownMenuItem(
@@ -1686,7 +1686,7 @@ class _EventInspectorState extends State<_EventInspector> {
                               DropdownButtonFormField<ClassChangeStatus>(
                                 initialValue: selectedStatus,
                                 decoration:
-                                    const InputDecoration(labelText: 'Status'),
+                                    InputDecoration(labelText: tr('Status', 'Status')),
                                 items: ClassChangeStatus.values
                                     .map(
                                       (st) => DropdownMenuItem(
@@ -1705,33 +1705,33 @@ class _EventInspectorState extends State<_EventInspector> {
                               TextField(
                                 controller: roomCtrl,
                                 decoration:
-                                    const InputDecoration(labelText: 'Sala'),
+                                    InputDecoration(labelText: tr('Sala', 'Room')),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: buildingCtrl,
                                 decoration:
-                                    const InputDecoration(labelText: 'Budynek'),
+                                    InputDecoration(labelText: tr('Budynek', 'Building')),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: instructorCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Prowadzący',
+                                decoration: InputDecoration(
+                                  labelText: tr('Prowadzący', 'Instructor'),
                                 ),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: subgroupCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Podgrupa',
+                                decoration: InputDecoration(
+                                  labelText: tr('Podgrupa', 'Subgroup'),
                                 ),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: notesCtrl,
                                 decoration:
-                                    const InputDecoration(labelText: 'Notatki'),
+                                    InputDecoration(labelText: tr('Notatki', 'Notes')),
                               ),
                             ],
                           ),
@@ -1788,7 +1788,7 @@ class _EventInspectorState extends State<_EventInspector> {
                   );
                   widget.onUpdated(updated);
                 },
-                child: const Text('Edytuj'),
+                child: Text(tr('Edytuj', 'Edit')),
               ),
               OutlinedButton(
                 onPressed: () async {
@@ -1800,8 +1800,8 @@ class _EventInspectorState extends State<_EventInspector> {
                       content: TextField(
                         controller: controller,
                         autofocus: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Sala',
+                        decoration: InputDecoration(
+                          labelText: tr('Sala', 'Room'),
                         ),
                       ),
                       actions: [
@@ -1858,7 +1858,7 @@ class _EventInspectorState extends State<_EventInspector> {
                   foregroundColor: AppColors.danger,
                 ),
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: const Text('Usuń zajęcia'),
+                label: Text(tr('Usuń zajęcia', 'Delete class')),
               ),
             ],
           ),

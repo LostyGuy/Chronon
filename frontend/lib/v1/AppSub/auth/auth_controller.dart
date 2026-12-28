@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -55,10 +56,10 @@ class AuthController extends ChangeNotifier {
       _status = AuthStatus.authenticated;
       return true;
     } on ApiException catch (e) {
-      _error = e.statusCode == 401 ? 'Invalid email or password.' : e.message;
+      _error = e.statusCode == 401 ? tr('Błędny e-mail lub hasło.', 'Invalid email or password.') : e.message;
       return false;
     } catch (_) {
-      _error = 'Something went wrong. Try again.';
+      _error = tr('Coś poszło nie tak. Spróbuj ponownie.', 'Something went wrong. Try again.');
       return false;
     } finally {
       _busy = false;
@@ -79,7 +80,7 @@ class AuthController extends ChangeNotifier {
     if (_status != AuthStatus.authenticated) return;
     unawaited(_repository.clearLocal());
     _tokens = null;
-    _error = 'Your session has expired. Sign in again.';
+    _error = tr('Sesja wygasła. Zaloguj się ponownie.', 'Your session has expired. Sign in again.');
     _status = AuthStatus.unauthenticated;
     notifyListeners();
   }

@@ -20,15 +20,7 @@ class ChrononLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(size * 0.26);
 
-    final mark = SizedBox(
-      width: size,
-      height: size,
-      child: Icon(
-        Icons.calendar_today_outlined,
-        color: ChrononColors.textMain,
-        size: size * 0.75,
-      ),
-    );
+    final mark = ChrononMark(size: size);
 
     final content = Row(
       mainAxisSize: MainAxisSize.min,
@@ -56,6 +48,30 @@ class ChrononLogo extends StatelessWidget {
       child: onTap == null
           ? content
           : InkWell(onTap: onTap, borderRadius: radius, child: content),
+    );
+  }
+}
+
+/// The app icon, served from `web/photos/favicon.png`.
+class ChrononMark extends StatelessWidget {
+  const ChrononMark({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      // Resolved against the site root, so it also works on nested paths.
+      Uri.base.resolve('/photos/favicon.png').toString(),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => Icon(
+        Icons.calendar_today_outlined,
+        color: ChrononColors.textMain,
+        size: size * 0.75,
+      ),
     );
   }
 }

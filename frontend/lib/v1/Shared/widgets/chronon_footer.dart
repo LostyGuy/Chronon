@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/config/chronon_config.dart';
@@ -23,8 +24,7 @@ class ChrononFooter extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
           child: Text(
-            'One live timetable for every university group, kept up to date '
-            'by the people who run it.',
+            tr('Jeden aktualny plan dla każdej grupy, prowadzony przez jej organizatorów.', 'One live timetable for every university group, kept up to date by the people who run it.'),
             style: ChrononTypography.caption.copyWith(
               color: ChrononColors.textMuted,
             ),
@@ -37,26 +37,26 @@ class ChrononFooter extends StatelessWidget {
       title: 'Chronon',
       links: [
         _FooterLink(
-          label: 'Home',
+          label: tr('Strona główna', 'Home'),
           onTap: () => ChrononLinks.open(ChrononConfig.wwwUrl),
         ),
         _FooterLink(
-          label: 'Collaboration',
+          label: tr('Współpraca', 'Collaboration'),
           onTap: () => ChrononLinks.open(ChrononConfig.collabUrl),
         ),
         _FooterLink(
-          label: 'Open the app',
+          label: tr('Otwórz aplikację', 'Open the app'),
           onTap: () => ChrononLinks.open(ChrononConfig.appUrl),
         ),
         _FooterLink(
-          label: 'Source code',
+          label: tr('Kod źródłowy', 'Source code'),
           onTap: () => ChrononLinks.open(ChrononConfig.repoUrl, newTab: true),
         ),
       ],
     );
 
     final contact = _FooterColumn(
-      title: 'Contact',
+      title: tr('Kontakt', 'Contact'),
       links: [
         _FooterLink(
           label: ChrononConfig.contactEmail,

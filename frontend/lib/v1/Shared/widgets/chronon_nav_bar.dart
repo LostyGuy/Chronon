@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/config/chronon_config.dart';
@@ -14,13 +15,14 @@ class ChrononNavBar extends StatelessWidget {
 
   final ChrononSite current;
 
-  static const List<(ChrononSite, String)> _siteLinks = [
-    (ChrononSite.www, 'Strona główna'),
-    (ChrononSite.collab, 'Współpraca'),
+  static List<(ChrononSite, String)> get _siteLinks => [
+    (ChrononSite.www, tr('Strona główna', 'Home')),
+    (ChrononSite.collab, tr('Współpraca', 'Collaboration')),
   ];
 
   void _openSite(ChrononSite site) =>
-      ChrononLinks.open(ChrononConfig.urlFor(site));
+      ChrononLinks.open(
+          '${ChrononConfig.urlFor(site)}?lang=${isPolish ? 'pl' : 'en'}');
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +52,10 @@ class ChrononNavBar extends StatelessWidget {
                     : () => _openSite(ChrononSite.www),
               ),
               const Spacer(),
-              if (compact)
-                const _CompactMenu()
+              if (compact) ...[
+                const LanguageButton(),
+                const _CompactMenu(),
+              ]
               else ...[
                 for (final (site, label) in _siteLinks)
                   _NavLink(
@@ -60,20 +64,21 @@ class ChrononNavBar extends StatelessWidget {
                     onTap: () => _openSite(site),
                   ),
                 _NavLink(
-                  label: 'Kod źródłowy',
+                  label: tr('Kod źródłowy', 'Source code'),
                   isCurrent: false,
                   onTap: () =>
                       ChrononLinks.open(ChrononConfig.repoUrl, newTab: true),
                 ),
                 const SizedBox(width: ChrononSpacing.md),
+                const LanguageButton(),
                 _NavLink(
-                  label: 'Zaloguj się',
+                  label: tr('Zaloguj się', 'Sign in'),
                   isCurrent: false,
                   onTap: () => _openSite(ChrononSite.app),
                 ),
                 const SizedBox(width: ChrononSpacing.sm),
                 ChrononButton(
-                  label: 'Otwórz aplikację',
+                  label: tr('Otwórz aplikację', 'Open the app'),
                   dense: true,
                   onPressed: () => _openSite(ChrononSite.app),
                 ),
@@ -122,24 +127,24 @@ class _CompactMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      tooltip: 'Menu',
+      tooltip: tr('Menu', 'Menu'),
       icon: const Icon(Icons.menu_rounded, color: ChrononColors.textMain),
       onSelected: (url) =>
           ChrononLinks.open(url, newTab: url == ChrononConfig.repoUrl),
       itemBuilder: (context) => [
-        PopupMenuItem(value: ChrononConfig.wwwUrl, child: const Text('Home')),
+        PopupMenuItem(value: ChrononConfig.wwwUrl, child: Text(tr('Strona główna', 'Home'))),
         PopupMenuItem(
           value: ChrononConfig.collabUrl,
-          child: const Text('Collaboration'),
+          child: Text(tr('Współpraca', 'Collaboration')),
         ),
         PopupMenuItem(
           value: ChrononConfig.repoUrl,
-          child: const Text('Source code'),
+          child: Text(tr('Kod źródłowy', 'Source code')),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: ChrononConfig.appUrl,
-          child: const Text('Open app'),
+          child: Text(tr('Otwórz aplikację', 'Open app')),
         ),
       ],
     );

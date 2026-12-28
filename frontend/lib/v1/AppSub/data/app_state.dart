@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,8 +20,8 @@ class AppState extends ChangeNotifier {
   bool _emailEnabled = false;
   ScheduleRepository _repository;
 
-  AppLocale get locale => _locale;
-  AppStrings get strings => AppStrings(_locale);
+  AppLocale get locale => isPolish ? AppLocale.pl : AppLocale.en;
+  AppStrings get strings => AppStrings(locale);
   ThemeMode get themeMode => _themeMode;
   bool get isDemo => _isDemo;
   UserRole get role => _role;

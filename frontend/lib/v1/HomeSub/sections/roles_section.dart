@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
@@ -19,51 +20,50 @@ class RolesSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Everyone reads. Owners edit.',
+            tr('Wszyscy czytają. Właściciele edytują.', 'Everyone reads. Owners edit.'),
             style: ChrononTypography.headlineFor(context),
           ),
           const SizedBox(height: ChrononSpacing.md),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: const Text(
-              'Access follows the role you hold in a group. The group owner is '
-              'usually the class representative, the starosta.',
+            child: Text(
+              tr('Dostęp zależy od roli w grupie. Właścicielem jest zwykle starosta.', 'Access follows the role you hold in a group. The group owner is usually the class representative, the starosta.'),
               style: ChrononTypography.body,
             ),
           ),
           const SizedBox(height: ChrononSpacing.lg),
           ChrononTable(
-            columns: const [
-              ChrononTableColumn(label: 'What you can do', flex: 6),
+            columns: [
+              ChrononTableColumn(label: tr('Co możesz robić', 'What you can do'), flex: 6),
               ChrononTableColumn(
-                label: 'Member',
+                label: tr('Członek', 'Member'),
                 flex: 2,
                 alignment: Alignment.center,
               ),
               ChrononTableColumn(
-                label: 'Group owner',
+                label: tr('Właściciel grupy', 'Group owner'),
                 flex: 2,
                 alignment: Alignment.center,
               ),
             ],
-            rows: const [
+            rows: [
               [
-                Text('View the group timetable'),
+                Text(tr('Przeglądanie planu grupy', 'View the group timetable')),
                 _Mark(allowed: true),
                 _Mark(allowed: true),
               ],
               [
-                Text('Receive change notifications'),
+                Text(tr('Powiadomienia o zmianach', 'Receive change notifications')),
                 _Mark(allowed: true),
                 _Mark(allowed: true),
               ],
               [
-                Text('Add, edit and cancel events'),
+                Text(tr('Dodawanie, edycja i odwoływanie zajęć', 'Add, edit and cancel events')),
                 _Mark(allowed: false),
                 _Mark(allowed: true),
               ],
               [
-                Text('Invite people to the group'),
+                Text(tr('Zapraszanie do grupy', 'Invite people to the group')),
                 _Mark(allowed: false),
                 _Mark(allowed: true),
               ],
@@ -86,7 +86,7 @@ class _Mark extends StatelessWidget {
       allowed ? Icons.check_rounded : Icons.remove_rounded,
       size: 22,
       color: allowed ? ChrononColors.success : ChrononColors.textDim,
-      semanticLabel: allowed ? 'Yes' : 'No',
+      semanticLabel: allowed ? tr('Tak', 'Yes') : tr('Nie', 'No'),
     );
   }
 }

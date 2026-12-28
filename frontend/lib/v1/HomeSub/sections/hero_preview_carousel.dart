@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/theme/chronon_colors.dart';
@@ -27,29 +28,29 @@ class _HeroPreviewCarouselState extends State<HeroPreviewCarousel> {
   final PageController _controller = PageController();
   int _currentPage = 0;
 
-  static const _slides = <_PreviewSlideData>[
+  static List<_PreviewSlideData> get _slides => <_PreviewSlideData>[
     _PreviewSlideData(
       assetPath: 'assets/images/preview_1.png',
-      title: 'Desktop Week Grid',
-      subtitle: 'Subgroup filters & right-side class detail inspector',
+      title: tr('Widok tygodnia', 'Desktop Week Grid'),
+      subtitle: tr('Filtry podgrup i panel szczegółów po prawej', 'Subgroup filters & right-side class detail inspector'),
       kind: _PreviewSlideKind.desktopWeekGrid,
     ),
     _PreviewSlideData(
       assetPath: 'assets/images/preview_2.png',
-      title: 'Mobile Day View',
-      subtitle: 'Clean single-day schedule built for quick phone checks',
+      title: tr('Widok dnia na telefonie', 'Mobile Day View'),
+      subtitle: tr('Przejrzysty plan dnia do szybkiego sprawdzenia', 'Clean single-day schedule built for quick phone checks'),
       kind: _PreviewSlideKind.mobileDayView,
     ),
     _PreviewSlideData(
       assetPath: 'assets/images/preview_3.png',
-      title: 'Class Rep Editor (Starosta)',
-      subtitle: 'Quick room-change & cancel modal with push notification',
+      title: tr('Edytor starosty', 'Class Rep Editor (Starosta)'),
+      subtitle: tr('Szybka zmiana sali i odwołanie z powiadomieniem', 'Quick room-change & cancel modal with push notification'),
       kind: _PreviewSlideKind.classRepEditor,
     ),
     _PreviewSlideData(
       assetPath: 'assets/images/preview_4.png',
-      title: 'Alerts / Changelog',
-      subtitle: 'Recent schedule updates feed, newest first',
+      title: tr('Powiadomienia / historia zmian', 'Alerts / Changelog'),
+      subtitle: tr('Ostatnie zmiany w planie, od najnowszych', 'Recent schedule updates feed, newest first'),
       kind: _PreviewSlideKind.alertsChangelog,
     ),
   ];
@@ -123,7 +124,7 @@ class _HeroPreviewCarouselState extends State<HeroPreviewCarousel> {
                     child: Center(
                       child: _CarouselArrowButton(
                         icon: Icons.chevron_left_rounded,
-                        tooltip: 'Previous slide',
+                        tooltip: tr('Poprzedni slajd', 'Previous slide'),
                         enabled: _currentPage > 0,
                         onPressed: () => _goToPage(_currentPage - 1),
                       ),
@@ -137,7 +138,7 @@ class _HeroPreviewCarouselState extends State<HeroPreviewCarousel> {
                     child: Center(
                       child: _CarouselArrowButton(
                         icon: Icons.chevron_right_rounded,
-                        tooltip: 'Next slide',
+                        tooltip: tr('Następny slajd', 'Next slide'),
                         enabled: _currentPage < _slides.length - 1,
                         onPressed: () => _goToPage(_currentPage + 1),
                       ),
@@ -291,7 +292,7 @@ class _FallbackPreviewCard extends StatelessWidget {
                   border: Border.all(color: const Color(0x662563EB)),
                 ),
                 child: Text(
-                  'Live preview',
+                  tr('Podgląd', 'Live preview'),
                   style: ChrononTypography.caption.copyWith(
                     color: const Color(0xFF60A5FA),
                     fontWeight: FontWeight.w600,
@@ -338,32 +339,32 @@ class _DesktopWeekGridMock extends StatelessWidget {
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: const [
-                    _FilterChip(label: 'All', active: false),
+                  children: [
+                    _FilterChip(label: tr('Wszystkie', 'All'), active: false),
                     _FilterChip(label: 'CS-1', active: true),
                     _FilterChip(label: 'Lab B', active: true),
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _MiniClassBlock(
                         time: '08:15 – 09:45',
-                        title: 'Mathematical Analysis',
-                        room: 'Room 112',
-                        badge: 'Zmiana sali',
+                        title: tr('Analiza matematyczna', 'Mathematical Analysis'),
+                        room: tr('Sala 112', 'Room 112'),
+                        badge: tr('Zmiana sali', 'Room change'),
                         badgeColor: ChrononColors.warning,
                       ),
                       _MiniClassBlock(
                         time: '10:15 – 11:45',
-                        title: 'Algorithms & Data Structures',
-                        room: 'Room 304',
+                        title: tr('Algorytmy i struktury danych', 'Algorithms & Data Structures'),
+                        room: tr('Sala 304', 'Room 304'),
                       ),
                       _MiniClassBlock(
                         time: '12:15 – 13:45',
-                        title: 'Operating Systems Lab',
+                        title: tr('Laboratorium systemów operacyjnych', 'Operating Systems Lab'),
                         room: 'Lab 2B',
                       ),
                     ],
@@ -387,15 +388,15 @@ class _DesktopWeekGridMock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Zmiana sali',
+                  tr('Zmiana sali', 'Room change'),
                   style: ChrononTypography.caption.copyWith(
                     color: ChrononColors.warning,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Mathematical Analysis',
+                Text(
+                  tr('Analiza matematyczna', 'Mathematical Analysis'),
                   style: TextStyle(
                     color: ChrononColors.textMain,
                     fontWeight: FontWeight.w600,
@@ -406,7 +407,7 @@ class _DesktopWeekGridMock extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Moved from 204 → 112\nUpdated by Starosta • 08:12',
+                  tr('Przeniesiono z 204 → 112\nZmienił starosta • 08:12', 'Moved from 204 → 112\nUpdated by Starosta • 08:12'),
                   style: ChrononTypography.caption.copyWith(
                     color: ChrononColors.textMuted,
                     height: 1.4,
@@ -435,12 +436,12 @@ class _MobileDayViewMock extends StatelessWidget {
           borderRadius: BorderRadius.circular(ChrononRadius.md),
           border: Border.all(color: const Color(0xFF2A2A2E)),
         ),
-        child: const Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             Text(
-              'Today • Tuesday',
+              tr('Dziś • wtorek', 'Today • Tuesday'),
               style: TextStyle(
                 color: ChrononColors.textMain,
                 fontWeight: FontWeight.w600,
@@ -449,15 +450,15 @@ class _MobileDayViewMock extends StatelessWidget {
             ),
             _MiniClassBlock(
               time: '08:15 – 09:45',
-              title: 'Mathematical Analysis',
-              room: 'Room 112 (was 204)',
-              badge: 'Updated',
+              title: tr('Analiza matematyczna', 'Mathematical Analysis'),
+              room: tr('Sala 112 (była 204)', 'Room 112 (was 204)'),
+              badge: tr('Zmieniono', 'Updated'),
               badgeColor: ChrononColors.warning,
             ),
             _MiniClassBlock(
               time: '10:15 – 11:45',
-              title: 'Programming Lecture',
-              room: 'Auditorium A',
+              title: tr('Wykład z programowania', 'Programming Lecture'),
+              room: tr('Aula A', 'Auditorium A'),
             ),
           ],
         ),
@@ -484,8 +485,8 @@ class _ClassRepEditorMock extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Edit class • Starosta',
+            Text(
+              tr('Edycja zajęć • Starosta', 'Edit class • Starosta'),
               style: TextStyle(
                 color: ChrononColors.textMain,
                 fontWeight: FontWeight.w600,
@@ -506,7 +507,7 @@ class _ClassRepEditorMock extends StatelessWidget {
                       border: Border.all(color: const Color(0xFF2A2A2E)),
                     ),
                     child: Text(
-                      'Room: 204 → 112',
+                      tr('Sala: 204 → 112', 'Room: 204 → 112'),
                       style: ChrononTypography.caption.copyWith(
                         color: ChrononColors.textMain,
                       ),
@@ -525,7 +526,7 @@ class _ClassRepEditorMock extends StatelessWidget {
                     border: Border.all(color: ChrononColors.alert),
                   ),
                   child: Text(
-                    'Cancel class',
+                    tr('Odwołaj zajęcia', 'Cancel class'),
                     style: ChrononTypography.caption.copyWith(
                       color: ChrononColors.alert,
                       fontWeight: FontWeight.w600,
@@ -544,7 +545,7 @@ class _ClassRepEditorMock extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Send push notification to CS-2',
+                    tr('Wyślij powiadomienie do CS-2', 'Send push notification to CS-2'),
                     style: ChrononTypography.caption.copyWith(
                       color: ChrononColors.textMuted,
                     ),
@@ -587,25 +588,25 @@ class _AlertsChangelogMock extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: ChrononTable(
-        columns: const [
-          ChrononTableColumn(label: 'When', flex: 3),
-          ChrononTableColumn(label: 'Update', flex: 8),
-          ChrononTableColumn(label: 'Group', flex: 2, hideOnCompact: true),
+        columns: [
+          ChrononTableColumn(label: tr('Kiedy', 'When'), flex: 3),
+          ChrononTableColumn(label: tr('Zmiana', 'Update'), flex: 8),
+          ChrononTableColumn(label: tr('Grupa', 'Group'), flex: 2, hideOnCompact: true),
         ],
-        rows: const [
+        rows: [
           [
-            Text('Today, 08:12', style: _muted),
-            Text('Mathematical Analysis moves to room 112 (was 204)'),
+            Text(tr('Dziś, 08:12', 'Today, 08:12'), style: _muted),
+            Text(tr('Analiza matematyczna przeniesiona do sali 112 (była 204)', 'Mathematical Analysis moves to room 112 (was 204)')),
             Text('CS-2', style: _muted),
           ],
           [
-            Text('Yesterday, 17:40', style: _muted),
-            Text('Friday’s physics lab is cancelled'),
+            Text(tr('Wczoraj, 17:40', 'Yesterday, 17:40'), style: _muted),
+            Text(tr('Piątkowe laboratorium z fizyki odwołane', 'Friday’s physics lab is cancelled')),
             Text('CS-2', style: _muted),
           ],
           [
-            Text('Mon, 09:05', style: _muted),
-            Text('Programming lecture starts at 10:15 instead of 9:45'),
+            Text(tr('Pon., 09:05', 'Mon, 09:05'), style: _muted),
+            Text(tr('Wykład z programowania o 10:15 zamiast 9:45', 'Programming lecture starts at 10:15 instead of 9:45')),
             Text('CS-1', style: _muted),
           ],
         ],

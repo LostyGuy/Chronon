@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -31,7 +32,7 @@ class _UnderConstruction extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Address copied')));
+      ..showSnackBar(SnackBar(content: Text(tr('Skopiowano adres', 'Address copied'))));
   }
 
   @override
@@ -50,16 +51,16 @@ class _UnderConstruction extends StatelessWidget {
               color: ChrononColors.warningSoft,
               borderRadius: BorderRadius.circular(ChrononRadius.lg),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.construction_rounded,
               size: 32,
               color: ChrononColors.warning,
-              semanticLabel: 'Under construction',
+              semanticLabel: tr('W budowie', 'Under construction'),
             ),
           ),
           const SizedBox(height: ChrononSpacing.lg),
           Text(
-            'The collaboration portal is under construction',
+            tr('Portal współpracy jest w budowie', 'The collaboration portal is under construction'),
             textAlign: TextAlign.center,
             style: ChrononTypography.headlineFor(context),
           ),
@@ -68,9 +69,8 @@ class _UnderConstruction extends StatelessWidget {
             constraints: const BoxConstraints(
               maxWidth: ChrononLayout.readableMaxWidth,
             ),
-            child: const Text(
-              'This space is meant for universities and partners. Until it '
-              'opens, write to us directly.',
+            child: Text(
+              tr('To miejsce dla uczelni i partnerów. Do czasu otwarcia napisz do nas.', 'This space is meant for universities and partners. Until it opens, write to us directly.'),
               textAlign: TextAlign.center,
               style: ChrononTypography.body,
             ),
@@ -102,7 +102,7 @@ class _UnderConstruction extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Copy address',
+                tooltip: tr('Kopiuj adres', 'Copy address'),
                 icon: const Icon(Icons.copy_rounded, size: 20),
                 onPressed: () => _copy(context),
               ),

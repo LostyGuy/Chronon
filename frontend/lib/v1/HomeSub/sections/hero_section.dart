@@ -1,3 +1,4 @@
+import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/config/chronon_config.dart';
@@ -24,7 +25,7 @@ class HeroSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '22 testerów beta • 8 uczelni • 4 miasta',
+          tr('22 testerów beta • 8 uczelni • 4 miasta', '22 beta testers • 8 universities • 4 cities'),
           style: ChrononTypography.caption.copyWith(
             color: ChrononColors.textMuted,
             fontWeight: FontWeight.w600,
@@ -33,7 +34,7 @@ class HeroSection extends StatelessWidget {
         ),
         const SizedBox(height: ChrononSpacing.sm),
         Text(
-          'One timetable.\nAlways the current one.',
+          tr('Jeden plan.\nZawsze aktualny.', 'One timetable.\nAlways the current one.'),
           style: ChrononTypography.displayFor(context).copyWith(
             fontFamily: 'Instrument Serif',
             fontFamilyFallback: const ['Georgia', 'serif'],
@@ -45,9 +46,7 @@ class HeroSection extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Text(
-            'Chronon replaces the PDF, the spreadsheet and the group-chat '
-            'corrections with a single schedule kept up to date by your class '
-            'representative. Everyone else just opens it.',
+            tr('Chronon zastępuje PDF, arkusz i poprawki na czacie jednym planem, który aktualizuje starosta. Reszta po prostu go otwiera.', 'Chronon replaces the PDF, the spreadsheet and the group-chat corrections with a single schedule kept up to date by your class representative. Everyone else just opens it.'),
             style: ChrononTypography.body.copyWith(fontSize: 18),
           ),
         ),
@@ -57,12 +56,12 @@ class HeroSection extends StatelessWidget {
           runSpacing: ChrononSpacing.md,
           children: [
             ChrononButton(
-              label: 'Dołącz do bety',
+              label: tr('Dołącz do bety', 'Join the beta'),
               variant: ChrononButtonVariant.primary,
               onPressed: () => showTesterEnrollmentDialog(context),
             ),
             ChrononButton(
-              label: 'Otwórz aplikację →',
+              label: tr('Otwórz aplikację →', 'Open the app →'),
               variant: ChrononButtonVariant.ghost,
               onPressed: () => ChrononLinks.open(ChrononConfig.appUrl),
             ),
@@ -134,8 +133,8 @@ class _RegisteredTestersButtonState extends State<_RegisteredTestersButton> {
   @override
   Widget build(BuildContext context) {
     final label = _count == null
-        ? 'Registered Testers'
-        : 'Registered Testers: $_count';
+        ? tr('Zarejestrowani testerzy', 'Registered Testers')
+        : tr('Zarejestrowani testerzy: $_count', 'Registered Testers: $_count');
 
     return ChrononButton(
       label: label,
