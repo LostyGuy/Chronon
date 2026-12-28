@@ -8,6 +8,7 @@ from .auth import Role
 from .colors import Color
 from .refresh_tokens import RefreshToken
 from .enrollments import EnrollmentForm
+from .account_invites import AccountInvite
 
 __all__ = [
     "User",
@@ -21,4 +22,5 @@ __all__ = [
     "Color",
     "RefreshToken",
     "EnrollmentForm",
+    "AccountInvite",
 ]

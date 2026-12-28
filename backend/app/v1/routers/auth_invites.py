@@ -3,6 +3,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from backend.app.v1.schemas.invites import Invite_Creation
+from backend.app.v1.schemas.account_invites import AcceptInvite
+from backend.app.v1.services.account_invites import accept_invite
 from backend.app.v1.services.groups.group_invitations import generate_invite_code
 from backend.connection.v1.connection import get_db
 import backend.connection.v1.models as models
@@ -46,3 +48,19 @@ async def invite_code(data: Invite_Creation, user: models.User = Depends(require
         },
         status_code= status.HTTP_403_FORBIDDEN,
     )
+
+
+@router.post("/account", status_code=status.HTTP_201_CREATED)
+def create_invited_account(data: AcceptInvite, db_session: Session = Depends(get_db)):
+    """Public: the one-time token from the email is the proof."""
+    error = accept_invite(
+        token=data.token,
+        name=data.name,
+        surname=data.surname,
+        username=data.username,
+        password=data.password,
+        db_session=db_session,
+    )
+    if error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+    return {"status": "Success"}

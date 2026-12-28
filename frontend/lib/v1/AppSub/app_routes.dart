@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:chronon/v1/Shared/routing/chronon_route.dart';
 import 'package:chronon/v1/AppSub/app_services.dart';
 import 'package:chronon/v1/AppSub/auth/auth_gate.dart';
+import 'package:chronon/v1/AppSub/pages/set_password_page.dart';
 import 'package:chronon/v1/AppSub/shell/app_shell.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
 
@@ -19,6 +20,17 @@ class AppRoutes {
   static const AppTab defaultTab = AppTab.timetable;
 
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    // The invitation page is the one route outside the AuthGate.
+    if (Uri.tryParse(settings.name ?? '')?.path == '/set-password') {
+      return ChrononRoute.page(
+        settings,
+        (_) => SetPasswordPage(
+          api: _services.api,
+          token: Uri.base.queryParameters['token'] ?? '',
+        ),
+      );
+    }
+
     final tab = AppTab.fromPath(settings.name) ?? defaultTab;
 
     return ChrononRoute.page(

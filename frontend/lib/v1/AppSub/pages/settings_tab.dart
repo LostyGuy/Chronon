@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/Shared/network/api_client.dart';
 import 'package:chronon/v1/AppSub/pages/admin_email_page.dart';
+import 'package:chronon/v1/AppSub/pages/admin_invite_page.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
 import 'package:chronon/v1/AppSub/shell/placeholder_tab_page.dart';
 
@@ -47,6 +48,16 @@ class _SettingsTabState extends State<SettingsTab> {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => AdminEmailPage(api: widget.api),
+              ),
+            ),
+          ),
+        if (_isOwner)
+          ListTile(
+            leading: const Icon(Icons.person_add_alt),
+            title: const Text('Invite people'),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AdminInvitePage(api: widget.api),
               ),
             ),
           ),

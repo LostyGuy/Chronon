@@ -6,7 +6,9 @@ import httpx
 from backend.connection.v1.connection import get_db
 from backend.app.v1.schemas.admin import EmailIn, SendIn
 import backend.connection.v1.models as models
-from backend.app.v1.services.email_service import send_email
+from backend.app.v1.schemas.account_invites import InvitesIn
+from backend.app.v1.services.account_invites import create_invites
+from backend.app.v1.services.email_service import send_email, send_invites
 from backend.security.v1.user_access import require_owner
 
 router = APIRouter()
@@ -65,3 +67,14 @@ def list_users(db: Session = Depends(get_db)):
             "email": row.email
         } for row in result
     ]
+
+
+@router.post("/invites")
+async def invite(data: InvitesIn, db: Session = Depends(get_db)):
+    invites = create_invites(data.emails, db)
+    if invites:
+        try:
+            await send_invites(invites)
+        except httpx.HTTPError as e:
+            raise HTTPException(502, f"Sending failed: {type(e).__name__}")
+    return {"invited": len(invites), "skipped": len(data.emails) - len(invites)}
