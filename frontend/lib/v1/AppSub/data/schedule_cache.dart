@@ -81,6 +81,7 @@ class ScheduleCache {
               'instructor': e.instructor,
               'notes': e.notes,
               'repeat': e.repeatPattern,
+              'color': e.colorId,
               'status': e.changeStatus.name,
               'audit': [
                 for (final a in e.auditLog)
@@ -165,6 +166,7 @@ class ScheduleCache {
         instructor: e['instructor'] as String,
         notes: e['notes'] as String,
         repeatPattern: e['repeat'] as String? ?? '',
+        colorId: e['color'] as int? ?? 0,
         changeStatus: ClassChangeStatus.values.byName(e['status'] as String),
         auditLog: [
           for (final a in e['audit'] as List)

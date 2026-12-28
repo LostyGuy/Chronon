@@ -32,6 +32,7 @@ class ScheduleEvent {
     this.instructor = '',
     this.notes = '',
     this.repeatPattern = '',
+    this.colorId = 0,
     this.changeStatus = ClassChangeStatus.none,
     this.auditLog = const [],
   });
@@ -50,6 +51,9 @@ class ScheduleEvent {
 
   /// See `Recurrence`. Empty for a one-off event.
   final String repeatPattern;
+
+  /// Outline colour, see `eventColors`. 0 means none.
+  final int colorId;
   final ClassChangeStatus changeStatus;
   final List<AuditEntry> auditLog;
 
@@ -64,6 +68,7 @@ class ScheduleEvent {
     String? instructor,
     String? notes,
     String? repeatPattern,
+    int? colorId,
     ClassChangeStatus? changeStatus,
     List<AuditEntry>? auditLog,
   }) {
@@ -80,6 +85,7 @@ class ScheduleEvent {
       instructor: instructor ?? this.instructor,
       notes: notes ?? this.notes,
       repeatPattern: repeatPattern ?? this.repeatPattern,
+      colorId: colorId ?? this.colorId,
       changeStatus: changeStatus ?? this.changeStatus,
       auditLog: auditLog ?? this.auditLog,
     );

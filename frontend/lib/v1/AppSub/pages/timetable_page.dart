@@ -2,6 +2,7 @@ import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chronon/v1/AppSub/data/app_state.dart';
+import 'package:chronon/v1/AppSub/data/event_colors.dart';
 import 'package:chronon/v1/AppSub/data/recurrence.dart';
 import 'package:chronon/v1/AppSub/data/schedule_cache.dart';
 import 'package:chronon/v1/AppSub/data/schedule_models.dart';
@@ -836,6 +837,7 @@ class _TimetablePageState extends State<TimetablePage> {
     var startTime = const TimeOfDay(hour: 8, minute: 0);
     var endTime = const TimeOfDay(hour: 9, minute: 30);
     var recurrence = 'none';
+    var colorId = 0;
     var targetGroupId =
         _groups.any((g) => g.id == widget.appState.activeGroupId)
             ? widget.appState.activeGroupId
@@ -967,6 +969,11 @@ class _TimetablePageState extends State<TimetablePage> {
                   decoration: InputDecoration(labelText: tr('Notatki', 'Notes')),
                 ),
                 const SizedBox(height: 8),
+                EventColorPicker(
+                  value: colorId,
+                  onChanged: (v) => setDialogState(() => colorId = v),
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: targetGroupId.isEmpty ? null : targetGroupId,
                   isExpanded: true,
@@ -1048,6 +1055,7 @@ class _TimetablePageState extends State<TimetablePage> {
       instructor: instructor,
       notes: notes,
       repeatPattern: recurrence == 'none' ? '' : recurrence,
+      colorId: colorId,
     );
     await widget.appState.repository.createEvent(
       created,
@@ -1377,7 +1385,10 @@ class _ClassCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardRaised,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(
+            color: eventColor(event.colorId) ?? AppColors.border,
+            width: eventColor(event.colorId) == null ? 1 : 2,
+          ),
         ),
         // Clips instead of overflowing on very short classes.
         child: SingleChildScrollView(
@@ -1647,6 +1658,7 @@ class _EventInspectorState extends State<_EventInspector> {
                   final notesCtrl = TextEditingController(text: ev.notes);
                   var selectedType = ev.type;
                   var selectedStatus = ev.changeStatus;
+                  var colorId = ev.colorId;
 
                   final confirmed = await showDialog<bool>(
                     context: context,
@@ -1700,6 +1712,12 @@ class _EventInspectorState extends State<_EventInspector> {
                                     setDialogState(() => selectedStatus = v);
                                   }
                                 },
+                              ),
+                              const SizedBox(height: 8),
+                              EventColorPicker(
+                                value: colorId,
+                                onChanged: (v) =>
+                                    setDialogState(() => colorId = v),
                               ),
                               const SizedBox(height: 8),
                               TextField(
@@ -1773,6 +1791,7 @@ class _EventInspectorState extends State<_EventInspector> {
                   if (confirmed != true || title.isEmpty) return;
 
                   final updated = ev.copyWith(
+                      colorId: colorId,
                     title: title,
                     type: selectedType,
                     changeStatus: selectedStatus,

@@ -359,6 +359,7 @@ class ApiScheduleRepository implements ScheduleRepository {
         'room': event.room,
         'change_status': event.changeStatus.name,
         'notes': event.notes,
+        if (event.colorId > 0) 'color_id': event.colorId,
         'is_repeating': event.repeatPattern.isNotEmpty,
         'repeat_pattern':
             event.repeatPattern.isEmpty ? 'none' : event.repeatPattern,
@@ -383,6 +384,7 @@ class ApiScheduleRepository implements ScheduleRepository {
         'end': event.end.toIso8601String(),
         'room': event.room,
         'building': event.building,
+        if (event.colorId > 0) 'color_id': event.colorId,
         'is_repeating': event.repeatPattern.isNotEmpty,
         'repeat_pattern':
             event.repeatPattern.isEmpty ? 'none' : event.repeatPattern,
@@ -409,6 +411,10 @@ class ApiScheduleRepository implements ScheduleRepository {
       building: (map['building'] as String?) ?? '',
       instructor: (map['instructor'] as String?) ?? '',
       notes: (map['notes'] as String?) ?? '',
+      colorId: int.tryParse(
+            '${map['color_id'] ?? map['highlight_color_id']}',
+          ) ??
+          0,
       repeatPattern: map['is_repeating'] == false ||
               map['repeat_pattern'] == 'none'
           ? ''
