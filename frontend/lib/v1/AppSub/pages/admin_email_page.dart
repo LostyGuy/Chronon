@@ -1,17 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:chronon/v1/Shared/network/api_client.dart';
 
 class AdminEmailPage extends StatefulWidget {
   const AdminEmailPage({
     super.key,
-    required this.apiUrl, // e.g. https://your-api/api/v1/admin
-    required this.accessToken,
+    required this.api,
   });
 
-  final String apiUrl;
-  final String accessToken;
+  final ApiClient api;
 
   @override
   State<AdminEmailPage> createState() => _AdminEmailPageState();
@@ -25,11 +23,6 @@ class _AdminEmailPageState extends State<AdminEmailPage> {
   String _search = '';
   bool _sendToAll = false;
   bool _busy = false;
-
-  Map<String, String> get _headers => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      };
 
   Map<String, dynamic> get _email => {
         'subject': _subject.text.trim(),
@@ -61,33 +54,20 @@ class _AdminEmailPageState extends State<AdminEmailPage> {
 
   Future<void> _loadUsers() async {
     try {
-      final res = await http.get(
-        Uri.parse('${widget.apiUrl}/users'),
-        headers: _headers,
-      );
-      if (res.statusCode != 200) {
-        _notify('Could not load users (${res.statusCode}).');
-        return;
-      }
-      final data = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+      final data = await widget.api.get('/admin/users') as List;
       if (mounted) setState(() => _users = data.cast<Map<String, dynamic>>());
-    } catch (e) {
-      _notify('Could not load users: $e');
+    } on ApiException catch (e) {
+      _notify(e.message);
     }
   }
 
   Future<void> _post(String path, Map<String, dynamic> body, String done) async {
     setState(() => _busy = true);
     try {
-      final res = await http.post(
-        Uri.parse('${widget.apiUrl}$path'),
-        headers: _headers,
-        body: jsonEncode(body),
-      );
-      final ok = res.statusCode >= 200 && res.statusCode < 300;
-      _notify(ok ? done : 'Sending failed (${res.statusCode}).');
-    } catch (e) {
-      _notify('No response from the server. Check the logs before retrying.');
+      await widget.api.post(path, body: body);
+      _notify(done);
+    } on ApiException catch (e) {
+      _notify(e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -115,7 +95,7 @@ class _AdminEmailPageState extends State<AdminEmailPage> {
     if (confirmed != true) return;
 
     await _post(
-      '/emails/send',
+      '/admin/emails/send',
       {
         ..._email,
         'send_to_all': _sendToAll,
@@ -207,7 +187,7 @@ class _AdminEmailPageState extends State<AdminEmailPage> {
                   OutlinedButton(
                     onPressed: ready
                         ? () => _post(
-                            '/emails/test', _email, 'Test email sent to you.')
+                            '/admin/emails/test', _email, 'Test email sent to you.')
                         : null,
                     child: const Text('Send test to me'),
                   ),

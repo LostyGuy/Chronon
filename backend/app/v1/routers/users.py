@@ -60,7 +60,7 @@ def user_register_request(register_form: RegisterForm, db_session: Session = Dep
 async def get_user_profile(
     user: models.User = Depends(get_current_active_user),
 ):
-    return JSONResponse({"username": user.username})
+    return JSONResponse({"username": user.username, "role_id": user.role_id})
 
 @router.post("/update", response_class=JSONResponse)
 async def user_update_request():

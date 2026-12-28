@@ -8,6 +8,7 @@ import 'package:chronon/v1/Shared/widgets/chronon_logo.dart';
 import 'package:chronon/v1/AppSub/app_services.dart';
 import 'package:chronon/v1/AppSub/data/app_state.dart';
 import 'package:chronon/v1/AppSub/data/schedule_repository.dart';
+import 'package:chronon/v1/AppSub/pages/settings_tab.dart';
 import 'package:chronon/v1/AppSub/pages/timetable_page.dart';
 import 'package:chronon/v1/Shared/config/chronon_config.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
@@ -308,8 +309,8 @@ class _TabBodyState extends State<_TabBody> {
           tab: AppTab.groups,
           description: tr('Tu pojawią się Twoje grupy i subskrypcje.', 'Your groups and subscriptions will live here.'),
         ),
-      AppTab.settings => PlaceholderTabPage(
-          tab: AppTab.settings,
+      AppTab.settings => SettingsTab(
+          api: widget.services.api,
           description: tr('Tu pojawią się profil, motyw i eksport kalendarza (.ics).', 'Profile, theme and calendar (.ics) export will live here.'),
         ),
     };

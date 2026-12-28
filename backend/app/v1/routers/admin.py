@@ -1,6 +1,5 @@
-from pydantic import BaseModel
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from backend.connection.v1.connection import get_db
@@ -19,10 +18,10 @@ async def send_test(data: EmailIn, owner: models.User = Depends(require_owner)):
 
 
 @router.post("/emails/send", status_code=202)
-async def send(
+def send(
     data: SendIn,
     background: BackgroundTasks,
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     
     query = select(models.User.email)
@@ -32,10 +31,7 @@ async def send(
             models.User.user_id.in_(data.user_ids)
         )
         
-    emails = list((
-        await db.execute(query)
-        ).scalars().all()
-    )
+    emails = list(db.execute(query).scalars().all())
     
     if not emails:
         raise HTTPException(status_code=400, detail="No recipients")
@@ -45,9 +41,9 @@ async def send(
 
 
 @router.get("/users")
-async def list_users(db: AsyncSession = Depends(get_db)):
+def list_users(db: Session = Depends(get_db)):
     
-    result = await db.execute(
+    result = db.execute(
         select(
             models.User.user_id, 
             models.User.email
@@ -58,7 +54,7 @@ async def list_users(db: AsyncSession = Depends(get_db)):
     
     return [
         {
-            "id": row.id, 
+            "id": row.user_id, 
             "email": row.email
         } for row in result
     ]
