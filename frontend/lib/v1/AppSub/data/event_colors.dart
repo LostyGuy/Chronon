@@ -16,6 +16,9 @@ class EventColor {
 /// Copy of the `colors` table. When a row is added there, add it here.
 const List<EventColor> eventColors = [
   EventColor(1, 'Czerwony', 'Red', Color(0xFFFF0000)),
+  EventColor(2, 'Zielony', 'Green', Color(0xFF22C55E)),
+  EventColor(3, 'Niebieski', 'Blue', Color(0xFF3B82F6)),
+  EventColor(4, 'Żółty', 'Yellow', Color(0xFFEAB308)),
 ];
 
 /// Null for "no colour" (0) and for ids this app version doesn't know.
