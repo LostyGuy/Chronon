@@ -62,7 +62,7 @@ class ChrononMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.network(
       // Resolved against the site root, so it also works on nested paths.
-      Uri.base.resolve('/photos/favicon.png').toString(),
+      Uri.base.resolve('/favicon.png').toString(),
       width: size,
       height: size,
       fit: BoxFit.contain,
