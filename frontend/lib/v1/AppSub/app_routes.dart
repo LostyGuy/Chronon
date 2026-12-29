@@ -27,6 +27,7 @@ class AppRoutes {
         (_) => SetPasswordPage(
           api: _services.api,
           token: Uri.base.queryParameters['token'] ?? '',
+          onCreated: _services.auth.logout,
         ),
       );
     }

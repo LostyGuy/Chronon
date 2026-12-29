@@ -6,10 +6,18 @@ import 'package:chronon/v1/Shared/network/api_client.dart';
 
 /// Public page opened from the invitation email.
 class SetPasswordPage extends StatefulWidget {
-  const SetPasswordPage({super.key, required this.api, required this.token});
+  const SetPasswordPage({
+    super.key,
+    required this.api,
+    required this.token,
+    required this.onCreated,
+  });
 
   final ApiClient api;
   final String token;
+
+  /// Ends any session already open in this browser.
+  final Future<void> Function() onCreated;
 
   @override
   State<SetPasswordPage> createState() => _SetPasswordPageState();
@@ -24,7 +32,6 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
   final _repeat = TextEditingController();
   bool _agreed = false;
   bool _busy = false;
-  bool _done = false;
   String? _error;
 
   @override
@@ -54,7 +61,15 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
           'policy_agreement': _agreed,
         },
       );
-      if (mounted) setState(() => _done = true);
+      if (!mounted) return;
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      await widget.onCreated();
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('Konto jest gotowe. Zaloguj się.',
+            'Your account is ready. Sign in.')),
+      ));
+      navigator.pushNamedAndRemoveUntil('/', (_) => false);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -91,24 +106,10 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: _done ? _success(context) : _formView(context),
+            child: _formView(context),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _success(BuildContext context) {
-    return Column(
-      children: [
-        Text(tr('Konto jest gotowe.', 'Your account is ready.')),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false),
-          child: Text(tr('Zaloguj się', 'Sign in')),
-        ),
-      ],
     );
   }
 
