@@ -67,7 +67,7 @@ class ChrononMark extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
-      errorBuilder: (_, __, ___) => Icon(
+      errorBuilder: (_, _, _) => Icon(
         Icons.calendar_today_outlined,
         color: ChrononColors.textMain,
         size: size * 0.75,

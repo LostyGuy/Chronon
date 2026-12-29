@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:chronon/v1/Shared/network/api_client.dart';
@@ -145,8 +146,21 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
             contentPadding: EdgeInsets.zero,
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v ?? false),
-            title: Text(tr('Akceptuję regulamin i politykę prywatności',
-                'I accept the terms and privacy policy')),
+            title: GestureDetector(
+              onTap: () => launchUrl(
+                Uri.parse(
+                    'https://www.chronon.com.pl/public/downloads/Regulamin_polityka_prywatnosci.pdf'),
+                mode: LaunchMode.externalApplication,
+              ),
+              child: Text(
+                tr('Akceptuję regulamin i politykę prywatności',
+                    'I accept the terms and privacy policy'),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
           ),
           if (_error != null)
             Padding(
