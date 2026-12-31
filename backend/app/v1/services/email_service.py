@@ -1,7 +1,10 @@
 import os
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
+from backend.app.v1.services.account_invites import INVITE_DAYS
+from backend.app.v1.services.invite_email import INVITE_HTML, INVITE_SUBJECT, INVITE_TEXT
 from backend.logging import log_info
 
 async def send_email(emails: list[str], subject: str, html: str) -> None:
@@ -32,7 +35,8 @@ async def send_email(emails: list[str], subject: str, html: str) -> None:
             
 
 async def send_invites(invites: list[tuple[str, str]]) -> None:
-    """Sends each (email, link) pair its own link."""
+    """Sends each (email, link) pair its own link. The text is in invite_email.py."""
+    expires = (datetime.now(timezone.utc) + timedelta(days=INVITE_DAYS)).strftime("%d.%m.%Y")
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.post(
             "https://api.brevo.com/v3/smtp/email",
@@ -40,15 +44,11 @@ async def send_invites(invites: list[tuple[str, str]]) -> None:
             json={
                 "sender": {"name": "Chronon", "email": os.getenv("SENDER_EMAIL")},
                 "replyTo": {"name": "Chronon", "email": os.getenv("RESPOND_TO_EMAIL")},
-                "subject": "Zaproszenie do Chronon / Your Chronon invitation",
-                "htmlContent": (
-                    '<p>Ustaw hasło, aby utworzyć konto w Chronon.<br>'
-                    'Set your password to create your Chronon account.</p>'
-                    '<p><a href="{{params.link}}">Ustaw hasło / Set password</a></p>'
-                    '<p>Link wygasa po 7 dniach. / The link expires in 7 days.</p>'
-                ),
+                "subject": INVITE_SUBJECT,
+                "htmlContent": INVITE_HTML,
+                "textContent": INVITE_TEXT,
                 "messageVersions": [
-                    {"to": [{"email": email}], "params": {"link": link}}
+                    {"to": [{"email": email}], "params": {"link": link, "expires": expires}}
                     for email, link in invites
                 ],
             },
