@@ -6,6 +6,7 @@ import 'package:chronon/v1/AppSub/data/event_colors.dart';
 import 'package:chronon/v1/AppSub/data/recurrence.dart';
 import 'package:chronon/v1/AppSub/data/schedule_cache.dart';
 import 'package:chronon/v1/AppSub/data/schedule_models.dart';
+import 'package:chronon/v1/AppSub/pages/invite_codes_dialog.dart';
 import 'package:chronon/v1/AppSub/theme/app_theme.dart';
 
 /// Group name shown under the logo in the sidebar.
@@ -346,33 +347,32 @@ class _TimetablePageState extends State<TimetablePage> {
                   },
                   child: Text(s.today),
                 ),
-                PopupMenuButton<VoidCallback>(
-                  tooltip: tr('Kalendarze', 'Calendars'),
-                  icon: const Icon(Icons.more_horiz_rounded),
-                  onSelected: (action) => action(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: () => _showAddCalendarChoiceDialog(context),
-                      child: Text(tr('Dodaj kalendarz', 'Add calendar')),
-                    ),
-                    if (_canEdit && _groups.isNotEmpty)
-                      PopupMenuItem(
-                        value: () => _showInviteCodeDialog(context),
-                        child: Text(tr('Kod zaproszenia', 'Invite code')),
-                      ),
-                    if (widget.appState.activeGroupId != '__all__' &&
-                        _groups.isNotEmpty)
-                      PopupMenuItem(
-                        value: () async {
-                          final group = await _pickGroup(tr('Który plan opuścić?', 'Leave which calendar?'));
-                          if (group != null && context.mounted) {
-                            await _confirmLeaveSchedule(context, group.id);
-                          }
-                        },
-                        child: Text(tr('Opuść kalendarz', 'Leave calendar')),
-                      ),
-                  ],
+                _calendarButton(
+                  context,
+                  Icons.add_rounded,
+                  tr('Dodaj kalendarz', 'Add calendar'),
+                  () => _showAddCalendarChoiceDialog(context),
                 ),
+                if (_groups.any((g) => g.isCreator))
+                  _calendarButton(
+                    context,
+                    Icons.vpn_key_rounded,
+                    tr('Kody zaproszenia', 'Invite codes'),
+                    () => _showInviteCodeDialog(context),
+                  ),
+                if (_groups.isNotEmpty)
+                  _calendarButton(
+                    context,
+                    Icons.logout_rounded,
+                    tr('Opuść kalendarz', 'Leave calendar'),
+                    () async {
+                      final group = await _pickGroup(
+                          tr('Który plan opuścić?', 'Leave which calendar?'));
+                      if (group != null && context.mounted) {
+                        await _confirmLeaveSchedule(context, group);
+                      }
+                    },
+                  ),
               ],
             ),
           ),
@@ -545,35 +545,39 @@ class _TimetablePageState extends State<TimetablePage> {
     );
   }
 
-  Future<void> _showInviteCodeDialog(BuildContext context) async {
-    final activeGroup = await _pickGroup(tr('Kod dla którego planu?', 'Code for which calendar?'));
-    if (activeGroup == null) return;
-    try {
-      final code =
-          await widget.appState.repository.generateInviteCode(activeGroup.id);
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(tr('Kod zaproszenia — ${activeGroup.name}', 'Invite code — ${activeGroup.name}')),
-          content: SelectableText(
-            code,
-            style: AppTheme.tabularTime.copyWith(fontSize: 20),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+  /// A labelled button on wide screens, an icon button on phones.
+  Widget _calendarButton(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onPressed,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: MediaQuery.sizeOf(context).width < 900
+          ? IconButton.outlined(
+              tooltip: label, onPressed: onPressed, icon: Icon(icon, size: 18))
+          : OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: Icon(icon, size: 18),
+              label: Text(label),
             ),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('Nie udało się wygenerować kodu: $e', 'Could not generate a code: $e'))),
-      );
-    }
+    );
+  }
+
+  Future<void> _showInviteCodeDialog(BuildContext context) async {
+    final group = await _pickGroup(
+      tr('Kody którego planu?', 'Codes for which calendar?'),
+      from: _groups.where((g) => g.isCreator).toList(),
+    );
+    if (group == null || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => InviteCodesDialog(
+        repository: widget.appState.repository,
+        group: group,
+      ),
+    );
   }
 
   Future<void> _showAddCalendarChoiceDialog(BuildContext context) async {
@@ -597,7 +601,7 @@ class _TimetablePageState extends State<TimetablePage> {
           FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop('create'),
             icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('UtwAlrz kalendarz'),
+            label: Text(tr('Utwórz kalendarz', 'Create calendar')),
           ),
         ],
       ),
@@ -659,16 +663,20 @@ class _TimetablePageState extends State<TimetablePage> {
   }
 
   /// The only visible calendar, or the one chosen from a list.
-  Future<ScheduleGroup?> _pickGroup(String title) async {
+  Future<ScheduleGroup?> _pickGroup(
+    String title, {
+    List<ScheduleGroup>? from,
+  }) async {
+    final all = from ?? _groups;
     final visible =
-        _groups.where((g) => _visibleGroupIds.contains(g.id)).toList();
+        all.where((g) => _visibleGroupIds.contains(g.id)).toList();
     if (visible.length == 1) return visible.first;
     return showDialog<ScheduleGroup>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(title),
         children: [
-          for (final g in visible.isEmpty ? _groups : visible)
+          for (final g in visible.isEmpty ? all : visible)
             SimpleDialogOption(
               onPressed: () => Navigator.of(ctx).pop(g),
               child: Text(g.name),
@@ -802,13 +810,20 @@ class _TimetablePageState extends State<TimetablePage> {
 
   Future<void> _confirmLeaveSchedule(
     BuildContext context,
-    String groupId,
+    ScheduleGroup group,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(tr('Opuść plan', 'Leave calendar')),
-        content: Text(tr('Czy na pewno chcesz opuścić wybrany plan?', 'Do you really want to leave this calendar?')),
+        title: Text(tr('Opuścić „${group.name}”?', 'Leave “${group.name}”?')),
+        content: Text(
+          group.isCreator
+              ? tr('To Twój kalendarz. Po opuszczeniu stracisz możliwość zarządzania kodami, dopóki nie dołączysz ponownie.',
+                  'You created this calendar. After leaving you can’t manage its codes unless you join again.')
+              : tr('Aby wrócić, będziesz potrzebować kodu zaproszenia.',
+                  'You will need an invite code to come back.'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -816,13 +831,24 @@ class _TimetablePageState extends State<TimetablePage> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(tr('Opuść', 'Leave')),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    await widget.appState.repository.leaveSchedule(groupId);
+    try {
+      await widget.appState.repository.leaveSchedule(group.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('Nie udało się opuścić: $e', 'Could not leave: $e')),
+      ));
+      return;
+    }
     widget.appState.setActiveGroup('__all__');
     await ScheduleCache.clear();
     await _loadData();

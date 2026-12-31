@@ -63,6 +63,7 @@ class ScheduleCache {
               'name': g.name,
               'university': g.university,
               'inviteCode': g.inviteCode,
+              'isCreator': g.isCreator,
               'subgroups': g.subgroups,
             },
         ],
@@ -150,6 +151,7 @@ class ScheduleCache {
         name: g['name'] as String,
         university: g['university'] as String,
         inviteCode: g['inviteCode'] as String,
+        isCreator: (g['isCreator'] as bool?) ?? false,
         subgroups: (g['subgroups'] as List).cast<String>(),
       );
 

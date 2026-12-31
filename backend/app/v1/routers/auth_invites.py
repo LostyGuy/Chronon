@@ -22,7 +22,13 @@ async def invite_code(data: Invite_Creation, user: models.User = Depends(require
             status_code= status.HTTP_403_FORBIDDEN,
             detail= "Not Authorized to use this method"
         )
-    
+    group = db_session.get(models.Group, data.group_id)
+    if group is None or group.created_by != user.user_id:
+        raise HTTPException(
+            status_code= status.HTTP_403_FORBIDDEN,
+            detail= "Only the calendar creator can create codes"
+        )
+
     invite_code = generate_invite_code(
         group_id= data.group_id,
         assigned_role_id= data.assigned_role_id,

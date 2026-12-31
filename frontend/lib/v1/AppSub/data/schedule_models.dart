@@ -99,6 +99,7 @@ class ScheduleGroup {
     required this.university,
     required this.inviteCode,
     required this.subgroups,
+    this.isCreator = false,
   });
 
   final String id;
@@ -106,6 +107,27 @@ class ScheduleGroup {
   final String university;
   final String inviteCode;
   final List<String> subgroups;
+
+  /// Whether the signed-in user created this calendar.
+  final bool isCreator;
+}
+
+class InviteCode {
+  const InviteCode({
+    required this.id,
+    required this.code,
+    required this.maxUses,
+    required this.currentUses,
+    required this.expiresAt,
+  });
+
+  final int id;
+  final String code;
+
+  /// Null means unlimited.
+  final int? maxUses;
+  final int currentUses;
+  final DateTime expiresAt;
 }
 
 class ScheduleAlert {

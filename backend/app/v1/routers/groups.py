@@ -2,11 +2,13 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.v1.services.groups.group_invitations import generate_invite_code
+from backend.app.v1.services.auth.auth_groups import join_group_via_invite_code
+from backend.app.v1.services.groups.ownership import own_group
 from backend.app.v1.services.event_details import ClassType, event_to_json, set_details
 from backend.connection.v1.connection import get_db
 import backend.connection.v1.models as models
@@ -68,6 +70,7 @@ async def list_user_groups(
                 "name": g.name,
                 "university": "",
                 "invite_code": "",
+                "is_creator": g.created_by == user.user_id,
                 "subgroups": ["Wszystkie", *sorted(subgroups.get(g.group_id, ()))],
             }
             for g in groups
@@ -182,40 +185,58 @@ async def create_group_event(
     )
 
 
-@router.post("/{group_id}/invite", response_class=JSONResponse)
-async def create_group_invite(
+class InviteCreateRequest(BaseModel):
+    max_uses: int | None = Field(default=None, ge=1, le=10000)  # None = unlimited
+    days: int = Field(default=30, ge=1, le=365)
+
+
+@router.get("/{group_id}/invites", response_class=JSONResponse)
+def list_group_invites(
     group_id: str,
     db_session: Session = Depends(get_db),
     user: models.User = Depends(require_role(1, 2, 3)),
 ) -> JSONResponse:
-    """Generate a new invite code for the given group."""
-    member = db_session.execute(
-        select(models.GroupMember)
-        .join(
-            models.Group,
-            models.Group.group_id == models.GroupMember.group_id,
-        )
-        .where(
-            models.Group.unique_uuid == group_id,
-            models.GroupMember.user_id == user.user_id,
-        )
-    ).scalar_one_or_none()
-    if member is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Group not found",
-        )
+    """Codes that have not been revoked. Creator only."""
+    group = own_group(group_id, user, db_session)
+    invites = db_session.execute(
+        select(models.Invite)
+        .where(models.Invite.group_id == group.group_id, models.Invite.is_active.is_(True))
+        .order_by(models.Invite.created_at.desc())
+    ).scalars()
+    return JSONResponse(
+        content=[
+            {
+                "id": i.invite_id,
+                "code": i.invite_code,
+                "max_uses": i.max_uses,
+                "current_uses": i.current_uses or 0,
+                "expires_at": i.expires_at.isoformat(),
+            }
+            for i in invites
+        ]
+    )
+
+
+@router.post("/{group_id}/invite", response_class=JSONResponse)
+def create_group_invite(
+    group_id: str,
+    body: InviteCreateRequest,
+    db_session: Session = Depends(get_db),
+    user: models.User = Depends(require_role(1, 2, 3)),
+) -> JSONResponse:
+    """Generate a new invite code. Creator only."""
+    group = own_group(group_id, user, db_session)
     code = generate_invite_code(
-        group_id=member.group_id,
+        group_id=group.group_id,
         assigned_role_id=1,
-        max_uses=None,
-        expires_at=None,
+        max_uses=body.max_uses,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=body.days),
         created_by=user.user_id,
         db_session=db_session,
     )
     if not isinstance(code, str):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Invite code creation failed",
         )
     return JSONResponse(
@@ -224,64 +245,70 @@ async def create_group_invite(
     )
 
 
+@router.post("/{group_id}/invites/{invite_id}/revoke", response_class=JSONResponse)
+def revoke_group_invite(
+    group_id: str,
+    invite_id: int,
+    db_session: Session = Depends(get_db),
+    user: models.User = Depends(require_role(1, 2, 3)),
+) -> JSONResponse:
+    group = own_group(group_id, user, db_session)
+    invite = db_session.get(models.Invite, invite_id)
+    if invite is None or invite.group_id != group.group_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Code not found")
+    invite.is_active = False
+    db_session.commit()
+    return JSONResponse(content={"ok": True})
+
+
+@router.post("/{group_id}/leave", response_class=JSONResponse)
+def leave_calendar(
+    group_id: str,
+    db_session: Session = Depends(get_db),
+    user: models.User = Depends(require_role(1, 2, 3)),
+) -> JSONResponse:
+    memberships = db_session.execute(
+        select(models.GroupMember)
+        .join(models.Group, models.Group.group_id == models.GroupMember.group_id)
+        .where(
+            models.Group.unique_uuid == group_id,
+            models.GroupMember.user_id == user.user_id,
+        )
+    ).scalars().all()
+    if not memberships:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Group not found")
+    for membership in memberships:
+        db_session.delete(membership)
+    db_session.commit()
+    return JSONResponse(content={"ok": True})
+
+
 class GroupJoinRequest(BaseModel):
     invite_code: str
 
 
 @router.post("/join", response_class=JSONResponse)
-async def join_group_by_invite(
+def join_group_by_invite(
     body: GroupJoinRequest,
     db_session: Session = Depends(get_db),
     user: models.User = Depends(require_role(1, 2, 3)),
 ) -> JSONResponse:
-    """Join a group using its invite code (full UUID or 8-char prefix)."""
-    code = body.invite_code.strip()
-    if not code:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invite code is required",
-        )
-    invite = db_session.execute(
-        select(models.Invite).where(models.Invite.invite_code == code)
-    ).scalar_one_or_none()
-    if invite is not None:
-        group = db_session.execute(
-            select(models.Group).where(models.Group.group_id == invite.group_id)
-        ).scalar_one_or_none()
-        assigned_role_id = invite.assigned_role_id
-    else:
-        group = db_session.execute(
-            select(models.Group).where(models.Group.unique_uuid.ilike(f"{code}%"))
-        ).scalar_one_or_none()
-        assigned_role_id = 1
-    if group is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invalid invite code",
-        )
-    existing = db_session.execute(
-        select(models.GroupMember).where(
-            models.GroupMember.group_id == group.group_id,
-            models.GroupMember.user_id == user.user_id,
-        )
-    ).scalar_one_or_none()
-    if existing is None:
-        db_session.add(
-            models.GroupMember(
-                user_id=user.user_id,
-                group_id=group.group_id,
-                role_id=assigned_role_id,
-                joined_at=datetime.now(timezone.utc),
-            )
-        )
-        db_session.commit()
+    """Join a calendar with a code that is active, unexpired and not used up."""
+    code = body.invite_code.strip().lower()  # codes are lowercase hex
+    ok, message = join_group_via_invite_code(user.user_id, code, db_session)
+    if not ok and message != "Already Added":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Invalid invite code")
+    group = db_session.execute(
+        select(models.Group)
+        .join(models.Invite, models.Invite.group_id == models.Group.group_id)
+        .where(models.Invite.invite_code == code)
+    ).scalar_one()
     return JSONResponse(
-        status_code=status.HTTP_200_OK,
         content={
             "id": str(group.unique_uuid),
             "name": group.name,
             "university": "",
-            "invite_code": code.upper(),
+            "invite_code": code,
             "subgroups": ["Wszystkie"],
         },
     )

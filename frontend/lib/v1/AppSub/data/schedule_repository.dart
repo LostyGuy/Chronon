@@ -16,7 +16,9 @@ abstract class ScheduleRepository {
   });
   Future<ScheduleGroup> createSchedule(String name, String description);
   Future<ScheduleGroup> joinSchedule(String inviteCode);
-  Future<String> generateInviteCode(String groupId);
+  Future<List<InviteCode>> fetchInvites(String groupId);
+  Future<void> createInvite(String groupId, {int? maxUses, required int days});
+  Future<void> revokeInvite(String groupId, int inviteId);
   Future<void> leaveSchedule(String groupId);
 
   /// Removes the event for good. To keep it on the timetable marked as
@@ -263,9 +265,14 @@ class MockScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  Future<String> generateInviteCode(String groupId) async {
-    return 'MOCK-CODE';
-  }
+  Future<List<InviteCode>> fetchInvites(String groupId) async => [];
+
+  @override
+  Future<void> createInvite(String groupId,
+      {int? maxUses, required int days}) async {}
+
+  @override
+  Future<void> revokeInvite(String groupId, int inviteId) async {}
 
   @override
   Future<void> leaveSchedule(String groupId) async {
@@ -297,6 +304,7 @@ class ApiScheduleRepository implements ScheduleRepository {
             inviteCode: (e['invite_code'] as String?) ?? '',
             subgroups: ((e['subgroups'] as List<dynamic>?) ?? ['Wszystkie'])
                 .cast<String>(),
+            isCreator: (e['is_creator'] as bool?) ?? false,
           ),
         )
         .toList();
@@ -440,6 +448,7 @@ class ApiScheduleRepository implements ScheduleRepository {
       name: (data['name'] as String?) ?? name,
       university: (data['description'] as String?) ?? description,
       inviteCode: (data['invite_code'] as String?) ?? '',
+      isCreator: true,
       subgroups: const ['Wszystkie'],
     );
   }
@@ -460,9 +469,33 @@ class ApiScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  Future<String> generateInviteCode(String groupId) async {
-    final data = await _api.post('/groups/$groupId/invite') as Map<String, dynamic>;
-    return (data['invite_code'] as String?) ?? '';
+  Future<List<InviteCode>> fetchInvites(String groupId) async {
+    final list = await _api.get('/groups/$groupId/invites') as List<dynamic>;
+    return list
+        .map(
+          (e) => InviteCode(
+            id: e['id'] as int,
+            code: e['code'] as String,
+            maxUses: e['max_uses'] as int?,
+            currentUses: e['current_uses'] as int,
+            expiresAt: DateTime.parse(e['expires_at'] as String).toLocal(),
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<void> createInvite(String groupId,
+      {int? maxUses, required int days}) async {
+    await _api.post(
+      '/groups/$groupId/invite',
+      body: {'max_uses': maxUses, 'days': days},
+    );
+  }
+
+  @override
+  Future<void> revokeInvite(String groupId, int inviteId) async {
+    await _api.post('/groups/$groupId/invites/$inviteId/revoke');
   }
 
   @override
