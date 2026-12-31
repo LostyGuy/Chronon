@@ -23,6 +23,9 @@ List<String> _shortDays(bool isPl) => isPl
     ? const ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd']
     : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+String _date(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+
 String _clock(TimeOfDay t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
@@ -1091,6 +1094,7 @@ class _TimetablePageState extends State<TimetablePage> {
     var startTime = const TimeOfDay(hour: 8, minute: 0);
     var endTime = const TimeOfDay(hour: 9, minute: 30);
     var recurrence = 'none';
+    DateTime? repeatUntil; // null = no end
     var colorId = 0;
     var targetGroupId =
         _groups.any((g) => g.id == widget.appState.activeGroupId)
@@ -1138,12 +1142,18 @@ class _TimetablePageState extends State<TimetablePage> {
                             lastDate: DateTime(2035),
                           );
                           if (picked != null) {
-                            setDialogState(() => selectedDate = picked);
+                            setDialogState(() {
+                              selectedDate = picked;
+                              // A series can't end before it starts.
+                              if (repeatUntil?.isBefore(picked) ?? false) {
+                                repeatUntil = null;
+                              }
+                            });
                           }
                         },
                         icon: const Icon(Icons.calendar_today_rounded, size: 16),
                         label: Text(
-                          '${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}',
+                          _date(selectedDate),
                         ),
                       ),
                     ),
@@ -1204,6 +1214,42 @@ class _TimetablePageState extends State<TimetablePage> {
                     if (v != null) setDialogState(() => recurrence = v);
                   },
                 ),
+                if (recurrence != 'none') ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: repeatUntil ?? selectedDate,
+                              firstDate: selectedDate,
+                              lastDate: DateTime(2035),
+                            );
+                            if (picked != null) {
+                              setDialogState(() => repeatUntil = picked);
+                            }
+                          },
+                          icon: const Icon(Icons.event_busy_rounded, size: 16),
+                          label: Text(
+                            repeatUntil == null
+                                ? tr('Koniec: bez końca', 'Ends: never')
+                                : tr('Koniec: ${_date(repeatUntil!)}',
+                                    'Ends: ${_date(repeatUntil!)}'),
+                          ),
+                        ),
+                      ),
+                      if (repeatUntil != null)
+                        IconButton(
+                          tooltip: tr('Usuń datę końcową', 'Remove end date'),
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () =>
+                              setDialogState(() => repeatUntil = null),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 8),
                 TextField(
                   controller: roomCtrl,
@@ -1315,7 +1361,11 @@ class _TimetablePageState extends State<TimetablePage> {
       building: building,
       instructor: instructor,
       notes: notes,
-      repeatPattern: recurrence == 'none' ? '' : recurrence,
+      repeatPattern: recurrence == 'none'
+          ? ''
+          : repeatUntil == null
+              ? recurrence
+              : Recurrence.endOn(recurrence, repeatUntil!),
       colorId: colorId,
     );
     await widget.appState.repository.createEvent(
@@ -2086,6 +2136,7 @@ class _EventInspectorState extends State<_EventInspector> {
   Widget build(BuildContext context) {
     final s = widget.appState.strings;
     final ev = widget.event;
+    final repeatUntil = Recurrence.until(ev.repeatPattern);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2103,6 +2154,12 @@ class _EventInspectorState extends State<_EventInspector> {
           Icons.schedule_rounded,
           '${_hm(ev.start)} – ${_hm(ev.end)}',
         ),
+        if (repeatUntil != null)
+          _info(
+            Icons.repeat_rounded,
+            tr('Powtarza się do ${_date(repeatUntil)}',
+                'Repeats until ${_date(repeatUntil)}'),
+          ),
         if (ev.room.isNotEmpty || ev.building.isNotEmpty)
           _info(
             Icons.meeting_room_outlined,
