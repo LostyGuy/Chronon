@@ -157,7 +157,9 @@ class _TimetablePageState extends State<TimetablePage> {
     return _events.where((e) {
       if (!_visibleGroupIds.contains(e.groupId)) return false;
       if (sub != 'Wszystkie' && sub != 'All' && e.subgroup != sub &&
-          e.subgroup != 'Wszystkie') return false;
+          e.subgroup != 'Wszystkie') {
+        return false;
+      }
       return true;
     }).toList();
   }

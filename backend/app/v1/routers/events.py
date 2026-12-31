@@ -59,6 +59,8 @@ async def patch_event(
         ev.is_repeating = body.is_repeating
     if body.repeat_pattern is not None:
         ev.repeat_pattern = body.repeat_pattern
+    if body.color_id is not None:
+        ev.color_id = body.color_id or None  # 0 clears the colour
     set_details(ev, body.model_dump())
     db_session.commit()
     return JSONResponse(status_code=status.HTTP_200_OK, content={"ok": True})

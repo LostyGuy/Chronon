@@ -24,6 +24,7 @@ def event_to_json(event: models.Event, group_id: str) -> dict:
         "building": details.building if details else "",
         "instructor": details.instructor if details else "",
         "notes": event.description or "",
+        "color_id": event.color_id or 0,
         "is_repeating": bool(event.is_repeating),
         "repeat_pattern": event.repeat_pattern or "none",
     }

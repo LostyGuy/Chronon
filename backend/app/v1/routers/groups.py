@@ -27,6 +27,7 @@ class GroupEventCreateRequest(BaseModel):
     notes: str = ""
     is_repeating: bool = False
     repeat_pattern: str = "none"
+    color_id: int = 0
     send_notification: bool = True
 
 
@@ -156,15 +157,6 @@ async def create_group_event(
             detail="Schedule not found for group",
         )
 
-    color_id = db_session.execute(
-        select(models.Color.highlight_color_id).limit(1)
-    ).scalar_one_or_none()
-    if color_id is None:
-        default_color = models.Color(name="Default", hex_code="#3B82F6")
-        db_session.add(default_color)
-        db_session.flush()
-        color_id = default_color.highlight_color_id
-
     start_dt = datetime.fromisoformat(body.start.replace("Z", "+00:00"))
     end_dt = datetime.fromisoformat(body.end.replace("Z", "+00:00"))
     new_event = models.Event(
@@ -173,7 +165,7 @@ async def create_group_event(
         description=body.notes,
         start_at=start_dt,
         end_at=end_dt,
-        color_id=color_id,
+        color_id=body.color_id or None,
         is_repeating=body.is_repeating,
         repeat_pattern=body.repeat_pattern,
         status="active",

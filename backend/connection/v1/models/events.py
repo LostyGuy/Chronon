@@ -38,11 +38,11 @@ class Event(Base):
         DateTime(timezone= True),
         nullable= False,
     )
-    color_id: Mapped[int] = mapped_column(
+    color_id: Mapped[int | None] = mapped_column(
         "highlight_color_id",
         BigInteger,
         ForeignKey("colors.highlight_color_id"),
-        nullable= False,
+        nullable= True,
     )
     is_repeating: Mapped[bool] = mapped_column(
         Boolean,

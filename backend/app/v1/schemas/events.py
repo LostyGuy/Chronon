@@ -81,4 +81,5 @@ class EventPatchRequest(BaseModel):
     notes: str | None = None
     is_repeating: bool | None = None
     repeat_pattern: str | None = None
+    color_id: int | None = None
     send_notification: bool = True

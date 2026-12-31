@@ -364,7 +364,7 @@ class ApiScheduleRepository implements ScheduleRepository {
         'room': event.room,
         'change_status': event.changeStatus.name,
         'notes': event.notes,
-        if (event.colorId > 0) 'color_id': event.colorId,
+        'color_id': event.colorId,
         'is_repeating': event.repeatPattern.isNotEmpty,
         'repeat_pattern':
             event.repeatPattern.isEmpty ? 'none' : event.repeatPattern,
@@ -391,7 +391,7 @@ class ApiScheduleRepository implements ScheduleRepository {
         'building': event.building,
         'instructor': event.instructor,
         'notes': event.notes,
-        if (event.colorId > 0) 'color_id': event.colorId,
+        'color_id': event.colorId,
         'is_repeating': event.repeatPattern.isNotEmpty,
         'repeat_pattern':
             event.repeatPattern.isEmpty ? 'none' : event.repeatPattern,
