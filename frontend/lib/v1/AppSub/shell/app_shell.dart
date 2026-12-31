@@ -10,7 +10,7 @@ import 'package:chronon/v1/AppSub/data/app_state.dart';
 import 'package:chronon/v1/AppSub/data/schedule_repository.dart';
 import 'package:chronon/v1/AppSub/pages/settings_tab.dart';
 import 'package:chronon/v1/AppSub/pages/timetable_page.dart';
-import 'package:chronon/v1/Shared/config/chronon_config.dart';
+// import 'package:chronon/v1/Shared/config/chronon_config.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
 import 'package:chronon/v1/AppSub/shell/placeholder_tab_page.dart';
 import 'package:chronon/v1/AppSub/updates/updates_page.dart';
