@@ -1,8 +1,10 @@
 from typing import Annotated, Optional
 
 import datetime as dt
-
 from pydantic import BaseModel, EmailStr, StringConstraints, PositiveInt
+
+from backend.app.v1.services.event_details import ChangeStatus, ClassType
+
 
 class EventCreationSchema(BaseModel):
     schedule_id: PositiveInt
@@ -67,3 +69,16 @@ class EventUpdateSchema(BaseModel):
             max_length= 255
         )
     ]] = None
+
+class EventPatchRequest(BaseModel):
+    title: str | None = None
+    type: ClassType | None = None
+    subgroup: str | None = None
+    room: str | None = None
+    building: str | None = None
+    instructor: str | None = None
+    change_status: ChangeStatus | None = None
+    notes: str | None = None
+    is_repeating: bool | None = None
+    repeat_pattern: str | None = None
+    send_notification: bool = True

@@ -9,6 +9,7 @@ from .colors import Color
 from .refresh_tokens import RefreshToken
 from .enrollments import EnrollmentForm
 from .account_invites import AccountInvite
+from .event_details import EventDetails
 
 __all__ = [
     "User",
@@ -23,4 +24,5 @@ __all__ = [
     "RefreshToken",
     "EnrollmentForm",
     "AccountInvite",
+    "EventDetails",
 ]

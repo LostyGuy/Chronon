@@ -9,7 +9,7 @@
 
 - Add table for event details []
 - Change 'Details' of event so it looks better []
-- Set password on generated url []
+- Set password on generated url [-]
 - Send email to everyone (once) and on register [-]
 - Add new logo [-]
 - Add colors so outline of event will have it [-]

@@ -3,10 +3,11 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.v1.services.groups.group_invitations import generate_invite_code
+from backend.app.v1.services.event_details import ClassType, event_to_json, set_details
 from backend.connection.v1.connection import get_db
 import backend.connection.v1.models as models
 from backend.security.v1.user_access import require_role
@@ -16,13 +17,16 @@ router = APIRouter()
 
 class GroupEventCreateRequest(BaseModel):
     title: str
-    type: str = "lecture"
+    type: ClassType = "lecture"
     subgroup: str = "Wszystkie"
     start: str
     end: str
     room: str = ""
     building: str = ""
+    instructor: str = ""
     notes: str = ""
+    is_repeating: bool = False
+    repeat_pattern: str = "none"
     send_notification: bool = True
 
 
@@ -44,6 +48,18 @@ async def list_user_groups(
         .scalars()
         .all()
     )
+    subgroups: dict[int, set[str]] = {}
+    rows = db_session.execute(
+        select(models.Schedule.group_id, models.EventDetails.subgroup)
+        .join(models.Event, models.Event.schedule_id == models.Schedule.schedule_id)
+        .join(models.EventDetails, models.EventDetails.event_id == models.Event.event_id)
+        .where(models.Schedule.group_id.in_([g.group_id for g in groups]))
+        .distinct()
+    )
+    for group_key, subgroup in rows:
+        if subgroup != "Wszystkie":
+            subgroups.setdefault(group_key, set()).add(subgroup)
+
     return JSONResponse(
         content=[
             {
@@ -51,7 +67,7 @@ async def list_user_groups(
                 "name": g.name,
                 "university": "",
                 "invite_code": "",
-                "subgroups": ["Wszystkie"],
+                "subgroups": ["Wszystkie", *sorted(subgroups.get(g.group_id, ()))],
             }
             for g in groups
         ]
@@ -94,31 +110,16 @@ async def list_group_events(
     if week_start:
         start_dt = datetime.fromisoformat(week_start.replace("Z", "+00:00"))
         end_dt = start_dt + timedelta(days=7)
+        # The app expands repeating events itself, so it needs all of them.
         stmt = stmt.where(
-            models.Event.start_at >= start_dt,
-            models.Event.start_at < end_dt,
+            or_(
+                models.Event.is_repeating,
+                (models.Event.start_at >= start_dt) & (models.Event.start_at < end_dt),
+            )
         )
 
     events = db_session.execute(stmt).scalars().all()
-    return JSONResponse(
-        content=[
-            {
-                "id": str(ev.event_id),
-                "group_id": group_id,
-                "title": ev.title,
-                "type": "lecture",
-                "change_status": "none",
-                "subgroup": "Wszystkie",
-                "start": ev.start_at.isoformat(),
-                "end": ev.end_at.isoformat(),
-                "room": "",
-                "building": "",
-                "instructor": "",
-                "notes": ev.description or "",
-            }
-            for ev in events
-        ]
-    )
+    return JSONResponse(content=[event_to_json(ev, group_id) for ev in events])
 
 
 @router.post("/{group_id}/events", response_class=JSONResponse)
@@ -173,30 +174,19 @@ async def create_group_event(
         start_at=start_dt,
         end_at=end_dt,
         color_id=color_id,
-        is_repeating=False,
+        is_repeating=body.is_repeating,
+        repeat_pattern=body.repeat_pattern,
         status="active",
         created_by=user.user_id,
     )
+    set_details(new_event, body.model_dump())
     db_session.add(new_event)
     db_session.commit()
     db_session.refresh(new_event)
 
     return JSONResponse(
         status_code=status.HTTP_201_CREATED,
-        content={
-            "id": str(new_event.event_id),
-            "group_id": group_id,
-            "title": new_event.title,
-            "type": body.type,
-            "change_status": "none",
-            "subgroup": body.subgroup,
-            "start": new_event.start_at.isoformat(),
-            "end": new_event.end_at.isoformat(),
-            "room": body.room,
-            "building": body.building,
-            "instructor": "",
-            "notes": new_event.description or "",
-        },
+        content=event_to_json(new_event, group_id),
     )
 
 

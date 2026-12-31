@@ -7,24 +7,17 @@ from sqlalchemy.orm import Session
 
 #----
 
-from backend.app.v1.schemas.events import EventCreationSchema, EventDetailsSchema, EventUpdateSchema
+from backend.app.v1.schemas.events import EventCreationSchema, EventDetailsSchema, EventUpdateSchema, EventPatchRequest
 from backend.app.v1.services import add_event, read_event, update_event, delete_event
 
 import backend.connection.v1.models as models
+from backend.app.v1.services.event_details import set_details
 from backend.connection.v1.connection import get_db
 
 from backend.security.v1.user_access import require_role
 from backend.security.v1.event_access import can_manage_events
 
 router = APIRouter()
-
-
-class EventPatchRequest(BaseModel):
-    room: str | None = None
-    change_status: str | None = None
-    notes: str | None = None
-    send_notification: bool = True
-
 
 @router.patch("/{event_id}", response_class=JSONResponse)
 async def patch_event(
@@ -58,8 +51,15 @@ async def patch_event(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to modify this event",
         )
+    if body.title:
+        ev.title = body.title
     if body.notes is not None:
         ev.description = body.notes
+    if body.is_repeating is not None:
+        ev.is_repeating = body.is_repeating
+    if body.repeat_pattern is not None:
+        ev.repeat_pattern = body.repeat_pattern
+    set_details(ev, body.model_dump())
     db_session.commit()
     return JSONResponse(status_code=status.HTTP_200_OK, content={"ok": True})
 

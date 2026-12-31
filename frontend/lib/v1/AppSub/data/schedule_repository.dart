@@ -356,6 +356,11 @@ class ApiScheduleRepository implements ScheduleRepository {
     await _api.patch(
       '/events/${event.id}',
       body: {
+        'title': event.title,
+        'type': event.type.name,
+        'subgroup': event.subgroup,
+        'building': event.building,
+        'instructor': event.instructor,
         'room': event.room,
         'change_status': event.changeStatus.name,
         'notes': event.notes,
@@ -384,6 +389,8 @@ class ApiScheduleRepository implements ScheduleRepository {
         'end': event.end.toIso8601String(),
         'room': event.room,
         'building': event.building,
+        'instructor': event.instructor,
+        'notes': event.notes,
         if (event.colorId > 0) 'color_id': event.colorId,
         'is_repeating': event.repeatPattern.isNotEmpty,
         'repeat_pattern':

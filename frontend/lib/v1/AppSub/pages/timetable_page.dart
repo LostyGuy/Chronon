@@ -156,7 +156,8 @@ class _TimetablePageState extends State<TimetablePage> {
     final sub = widget.appState.selectedSubgroup;
     return _events.where((e) {
       if (!_visibleGroupIds.contains(e.groupId)) return false;
-      if (sub != 'Wszystkie' && sub != 'All' && e.subgroup != sub) return false;
+      if (sub != 'Wszystkie' && sub != 'All' && e.subgroup != sub &&
+          e.subgroup != 'Wszystkie') return false;
       return true;
     }).toList();
   }
@@ -1615,9 +1616,21 @@ class _EventInspectorState extends State<_EventInspector> {
           Icons.schedule_rounded,
           '${_hm(ev.start)} – ${_hm(ev.end)}',
         ),
-        _info(Icons.meeting_room_outlined, '${ev.room}, ${ev.building}'),
+        if (ev.room.isNotEmpty || ev.building.isNotEmpty)
+          _info(
+            Icons.meeting_room_outlined,
+            [ev.room, ev.building].where((t) => t.isNotEmpty).join(', '),
+          ),
         if (ev.instructor.isNotEmpty)
-          _info(Icons.group_outlined, ev.instructor),
+          _info(Icons.person_outline_rounded, ev.instructor),
+        _info(
+          Icons.group_outlined,
+          '${tr('Podgrupa', 'Subgroup')}: ${ev.subgroup}',
+        ),
+        if (ev.changeStatus == ClassChangeStatus.cancelled)
+          _info(Icons.cancel_outlined, tr('Odwołane', 'Cancelled')),
+        if (ev.changeStatus == ClassChangeStatus.roomChanged)
+          _info(Icons.swap_horiz_rounded, tr('Zmiana sali', 'Room changed')),
         const SizedBox(height: 16),
         const Divider(height: 1),
         for (final entry in ev.auditLog)
