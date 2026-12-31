@@ -509,12 +509,6 @@ class ApiScheduleRepository implements ScheduleRepository {
 
   @override
   Future<void> deleteEvent(ScheduleEvent event) async {
-    await _api.post(
-      '/events/delete',
-      body: {
-        'schedule_id': int.tryParse(event.groupId) ?? event.groupId,
-        'event_id': int.tryParse(event.id) ?? event.id,
-      },
-    );
+    await _api.post('/events/${event.id}/delete');
   }
 }

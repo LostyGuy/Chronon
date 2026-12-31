@@ -65,6 +65,45 @@ async def patch_event(
     db_session.commit()
     return JSONResponse(status_code=status.HTTP_200_OK, content={"ok": True})
 
+@router.post("/{event_id}/delete", response_class=JSONResponse)
+async def delete_event_by_id(
+    event_id: int,
+    db_session: Session = Depends(get_db),
+    user: models.User = Depends(require_role(1, 2)),
+) -> JSONResponse:
+    """Delete an event. The app knows only the event id, not the schedule id."""
+    ev = db_session.execute(
+        select(models.Event).where(models.Event.event_id == event_id)
+    ).scalar_one_or_none()
+    if ev is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+    member = db_session.execute(
+        select(models.GroupMember.group_member_id)
+        .join(
+            models.Schedule,
+            models.Schedule.group_id == models.GroupMember.group_id,
+        )
+        .where(
+            models.Schedule.schedule_id == ev.schedule_id,
+            models.GroupMember.user_id == user.user_id,
+            models.GroupMember.left_at.is_(None),
+        )
+    ).first()
+    if member is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to delete this event",
+        )
+    delete_event(
+        event_id=event_id,
+        schedule_id=ev.schedule_id,
+        db_session=db_session,
+    )
+    return JSONResponse(status_code=status.HTTP_200_OK, content={"ok": True})
+
 @router.post("/create", response_class= JSONResponse)
 async def create_event(
     event_details: EventCreationSchema, 
