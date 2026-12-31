@@ -60,6 +60,9 @@ class AppShell extends StatelessWidget {
     if (!useRail) {
       return Scaffold(
         appBar: AppBar(
+          // Tabs replace each other, so there is nothing to go back to.
+          automaticallyImplyLeading: false,
+          toolbarHeight: 52,
           title: const ChrononLogo(size: 28),
           actions: [
             const LanguageButton(),
@@ -72,6 +75,7 @@ class AppShell extends StatelessWidget {
         ),
         body: SafeArea(child: content),
         bottomNavigationBar: NavigationBar(
+          height: 64,
           selectedIndex: current.index,
           onDestinationSelected: (i) => _select(context, tabs[i]),
           destinations: [

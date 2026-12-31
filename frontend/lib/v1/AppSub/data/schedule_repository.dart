@@ -426,6 +426,10 @@ class ApiScheduleRepository implements ScheduleRepository {
       building: (map['building'] as String?) ?? '',
       instructor: (map['instructor'] as String?) ?? '',
       notes: (map['notes'] as String?) ?? '',
+      changeStatus: ClassChangeStatus.values.firstWhere(
+        (c) => c.name == map['change_status'],
+        orElse: () => ClassChangeStatus.none,
+      ),
       colorId: int.tryParse(
             '${map['color_id'] ?? map['highlight_color_id']}',
           ) ??
