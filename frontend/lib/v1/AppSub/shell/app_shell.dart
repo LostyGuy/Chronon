@@ -59,7 +59,8 @@ class AppShell extends StatelessWidget {
 
     if (!useRail) {
       return Scaffold(
-        appBar: AppBar(
+        // The timetable has its own top bar with the same actions.
+        appBar: current == AppTab.timetable ? null : AppBar(
           // Tabs replace each other, so there is nothing to go back to.
           automaticallyImplyLeading: false,
           toolbarHeight: 52,
@@ -308,7 +309,10 @@ class _TabBodyState extends State<_TabBody> {
   Widget build(BuildContext context) {
     return switch (widget.tab) {
       AppTab.updates => UpdatesPage(controller: widget.services.updates),
-      AppTab.timetable => TimetablePage(appState: _appState),
+      AppTab.timetable => TimetablePage(
+          appState: _appState,
+          onSignOut: widget.services.auth.logout,
+        ),
       AppTab.groups => PlaceholderTabPage(
           tab: AppTab.groups,
           description: tr('Tu pojawią się Twoje grupy i subskrypcje.', 'Your groups and subscriptions will live here.'),
