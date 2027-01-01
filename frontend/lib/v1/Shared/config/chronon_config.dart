@@ -102,6 +102,9 @@ class ChrononConfig {
 
   // ── Contact & legal copy ─────────────────────────────────────────────────
   static const String contactEmail = 'kontakt@chronon.com.pl';
+
+  /// Testers' community. Also linked in the backend's invite_email.py.
+  static const String discordUrl = 'https://discord.gg/QQK7a5KCK6';
   static const String copyright =
       '© 2026 Chronon (Uni-Schedule). Maksym Knasiecki (LostyGuy). Open-source.';
 

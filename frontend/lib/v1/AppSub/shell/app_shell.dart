@@ -10,7 +10,8 @@ import 'package:chronon/v1/AppSub/data/app_state.dart';
 import 'package:chronon/v1/AppSub/data/schedule_repository.dart';
 import 'package:chronon/v1/AppSub/pages/settings_tab.dart';
 import 'package:chronon/v1/AppSub/pages/timetable_page.dart';
-// import 'package:chronon/v1/Shared/config/chronon_config.dart';
+import 'package:chronon/v1/Shared/config/chronon_config.dart';
+import 'package:chronon/v1/Shared/navigation/chronon_links.dart';
 import 'package:chronon/v1/AppSub/shell/app_tab.dart';
 import 'package:chronon/v1/AppSub/shell/placeholder_tab_page.dart';
 import 'package:chronon/v1/AppSub/updates/updates_page.dart';
@@ -156,6 +157,15 @@ class AppShell extends StatelessWidget {
                   const Spacer(),
                   const Divider(),
                   const SizedBox(height: 8),
+                  _SideItem(
+                    icon: Icons.forum_outlined,
+                    label: tr('Discord testerów', 'Testers’ Discord'),
+                    extended: extended,
+                    onTap: () => ChrononLinks.open(
+                      ChrononConfig.discordUrl,
+                      newTab: true,
+                    ),
+                  ),
                   const Center(child: LanguageButton()),
                   _UserItem(services: services, extended: extended),
                   _SideItem(

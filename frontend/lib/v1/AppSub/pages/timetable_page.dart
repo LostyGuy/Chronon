@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chronon/v1/Shared/l10n/lang.dart';
 import 'package:flutter/material.dart';
 
@@ -7,18 +9,15 @@ import 'package:chronon/v1/AppSub/data/recurrence.dart';
 import 'package:chronon/v1/AppSub/data/schedule_cache.dart';
 import 'package:chronon/v1/AppSub/data/schedule_models.dart';
 import 'package:chronon/v1/AppSub/pages/invite_codes_dialog.dart';
+import 'package:chronon/v1/AppSub/pages/timetable_mini_month.dart';
 import 'package:chronon/v1/AppSub/pages/timetable_phone.dart';
 import 'package:chronon/v1/AppSub/theme/app_theme.dart';
+import 'package:chronon/v1/Shared/config/chronon_config.dart';
+import 'package:chronon/v1/Shared/navigation/chronon_links.dart';
 import 'package:chronon/v1/Shared/theme/chronon_tokens.dart';
 
 /// Group name shown under the logo in the sidebar.
 final ValueNotifier<String> activeGroupName = ValueNotifier('');
-
-BoxDecoration _box([Color color = AppColors.canvas]) => BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: AppColors.border),
-    );
 
 String _date(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
@@ -37,7 +36,7 @@ Future<TimeOfDay?> _pickTime(BuildContext context, TimeOfDay initial) =>
       ),
     );
 
-/// Phones have all three; wider screens switch between day and week.
+/// Phones start with the agenda, wider screens with the week.
 enum _View { agenda, day, week }
 
 class TimetablePage extends StatefulWidget {
@@ -56,6 +55,7 @@ class _TimetablePageState extends State<TimetablePage> {
   late DateTime _weekStart;
   late int _selectedDayIndex; // 0 = Mon .. 6 = Sun
   _View? _view;
+  bool _showPanel = true;
   String? _selectedEventId;
   ScheduleEvent? get _selectedEvent {
     for (final e in _filteredEvents) {
@@ -218,15 +218,19 @@ class _TimetablePageState extends State<TimetablePage> {
     _shiftWeek(by * 7);
   }
 
-  void _goToToday() {
-    final now = DateTime.now();
+  DateTime get _selectedDate => DateTime(
+      _weekStart.year, _weekStart.month, _weekStart.day + _selectedDayIndex);
+
+  void _goTo(DateTime date) {
     setState(() {
-      _weekStart = DateTime(now.year, now.month, now.day)
-          .subtract(Duration(days: now.weekday - 1));
-      _selectedDayIndex = now.weekday - 1;
+      _weekStart =
+          DateTime(date.year, date.month, date.day - date.weekday + 1);
+      _selectedDayIndex = date.weekday - 1;
     });
     _loadData();
   }
+
+  void _goToToday() => _goTo(DateTime.now());
 
   String _formatWeekRange() {
     final end = _weekStart.add(const Duration(days: 6));
@@ -298,9 +302,7 @@ class _TimetablePageState extends State<TimetablePage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.appState.strings;
     final isPhone = ChrononBreakpoints.isCompact(context);
-    final isWeekView = (_view ?? _View.week) == _View.week;
 
     final shown =
         _groups.where((g) => _visibleGroupIds.contains(g.id)).toList();
@@ -313,200 +315,250 @@ class _TimetablePageState extends State<TimetablePage> {
       );
     }
 
-    if (isPhone) return _phonePage(context);
+    return isPhone ? _phonePage(context) : _desktopPage(context);
+  }
+
+  Widget _desktopPage(BuildContext context) {
+    final view = _view ?? _View.week;
+    void open(ScheduleEvent e) => _openInspector(context, e, false);
 
     return Scaffold(
-      body: Column(
-        children: [
-          // Top bar
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(32, 22, 32, 18),
-            decoration: const BoxDecoration(
-              color: AppColors.canvas,
-              border: Border(bottom: BorderSide(color: AppColors.border)),
-            ),
-            child: Wrap(
-              spacing: 24,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (_groups.isNotEmpty)
-                  SizedBox(
-                    width: 370,
-                    height: 46,
-                    child: OutlinedButton(
-                      onPressed: () => _showVisibleCalendarsDialog(context),
-                      child: Row(
+      body: LayoutBuilder(
+        builder: (context, box) {
+          final hasRoom = box.maxWidth >= 900;
+          return Column(
+            children: [
+              _desktopTopBar(context, view, hasRoom),
+              SizedBox(
+                height: 2,
+                child: _loading ? const LinearProgressIndicator() : null,
+              ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (hasRoom && _showPanel) _sidePanel(context),
+                    // Calendar, with the details sliding in over its right side
+                    Expanded(
+                      child: Stack(
                         children: [
-                          Expanded(
-                            child: Text(
-                              tr('Widoczne kalendarze (${_visibleGroupIds.length}/${_groups.length})', 'Visible calendars (${_visibleGroupIds.length}/${_groups.length})'),
-                              overflow: TextOverflow.ellipsis,
+                          Positioned.fill(
+                            child: _groupsLoaded && _groups.isEmpty
+                                ? _noCalendars(context)
+                                : _calendar(view, isPhone: false, onTap: open),
+                          ),
+                          Positioned(
+                            top: 0,
+                            bottom: 0,
+                            right: 0,
+                            width: 340,
+                            child: ClipRect(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                switchInCurve: Curves.easeOut,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: (child, animation) =>
+                                    SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(1, 0),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                                child: _selectedEvent == null
+                                    ? const SizedBox.shrink()
+                                    : _detailsPanel(_selectedEvent!),
+                              ),
                             ),
                           ),
-                          const Icon(Icons.keyboard_arrow_down_rounded),
                         ],
                       ),
                     ),
-                  ),
-                Container(
-                  height: 46,
-                  decoration: _box(),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.chevron_left_rounded),
-                        onPressed: () => _shiftWeek(-7),
-                      ),
-                      Text(
-                        _formatWeekRange(),
-                        style: AppTheme.tabularTime.copyWith(fontSize: 14),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.chevron_right_rounded),
-                        onPressed: () => _shiftWeek(7),
-                      ),
-                    ],
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: _goToToday,
-                  child: Text(s.today),
-                ),
-                _calendarButton(
-                  context,
-                  Icons.add_rounded,
-                  tr('Dodaj kalendarz', 'Add calendar'),
-                  () => _showAddCalendarChoiceDialog(context),
-                ),
-                if (_groups.any((g) => g.isCreator))
-                  _calendarButton(
-                    context,
-                    Icons.vpn_key_rounded,
-                    tr('Kody zaproszenia', 'Invite codes'),
-                    () => _showInviteCodeDialog(context),
-                  ),
-                if (_groups.isNotEmpty)
-                  _calendarButton(
-                    context,
-                    Icons.logout_rounded,
-                    tr('Opuść kalendarz', 'Leave calendar'),
-                    () => _leaveCalendar(context),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 20, 32, 20),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _viewSwitch(isWeekView),
-                            const SizedBox(width: 20),
-                            ..._subgroupChips(),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_canEdit && _groups.isNotEmpty)
-                      FilledButton.icon(
-                        onPressed: () => _showCreateEventDialog(context),
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: Text(tr('Dodaj zajęcia', 'Add class')),
-                      ),
                   ],
                 ),
-              ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// The menu, today, the arrows, the month, the view and adding a class.
+  Widget _desktopTopBar(BuildContext context, _View view, bool hasRoom) {
+    final step = view == _View.day ? 1 : 7;
+    void shift(int by) => step == 1 ? _shiftDay(by) : _shiftWeek(by * 7);
+
+    return Container(
+      height: 68,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: tr('Kalendarze i opcje', 'Calendars and options'),
+            icon: _menuIcon(),
+            onPressed: () => hasRoom
+                ? setState(() => _showPanel = !_showPanel)
+                : _showMenuSheet(context),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            style: const ButtonStyle(
+              minimumSize: WidgetStatePropertyAll(Size(0, 40)),
             ),
+            onPressed: _goToToday,
+            child: Text(widget.appState.strings.today),
           ),
-          SizedBox(
-            height: 2,
-            child: _loading ? const LinearProgressIndicator() : null,
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: step == 1
+                ? tr('Poprzedni dzień', 'Previous day')
+                : tr('Poprzedni tydzień', 'Previous week'),
+            icon: const Icon(Icons.chevron_left_rounded),
+            onPressed: () => shift(-1),
           ),
-          // Calendar, with the details sliding in over its right side
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _groupsLoaded && _groups.isEmpty
-                      ? _noCalendars(context)
-                      : isWeekView
-                      ? _WeekTimeGrid(
-                          weekStart: _weekStart,
-                          events: _filteredEvents,
-                          isPl: s.isPl,
-                          isPhone: false,
-                          onSwipe: (by) => _shiftWeek(by * 7),
-                          onSelectDay: (i) =>
-                              setState(() => _selectedDayIndex = i),
-                          onTapEvent: (e) =>
-                              _openInspector(context, e, false),
-                        )
-                      : _DayListView(
-                          weekStart: _weekStart,
-                          selectedDayIndex: _selectedDayIndex,
-                          events: _filteredEvents,
-                          isPl: s.isPl,
-                          emptyLabel: _loading ? '' : s.noClassesToday,
-                          onSelectDay: (i) =>
-                              setState(() => _selectedDayIndex = i),
-                          onSwipe: _shiftDay,
-                          onTapEvent: (e) =>
-                              _openInspector(context, e, false),
-                        ),
+          IconButton(
+            tooltip: step == 1
+                ? tr('Następny dzień', 'Next day')
+                : tr('Następny tydzień', 'Next week'),
+            icon: const Icon(Icons.chevron_right_rounded),
+            onPressed: () => shift(1),
+          ),
+          Expanded(child: _monthButton(context)),
+          SegmentedButton<_View>(
+            showSelectedIcon: false,
+            segments: [
+              for (final (value, _, pl, en) in _views)
+                ButtonSegment(value: value, label: Text(tr(pl, en))),
+            ],
+            selected: {view},
+            onSelectionChanged: (set) => setState(() => _view = set.first),
+          ),
+          if (_canEdit && _groups.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            if (hasRoom)
+              FilledButton.icon(
+                style: const ButtonStyle(
+                  minimumSize: WidgetStatePropertyAll(Size(0, 40)),
                 ),
-                Positioned(
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  width: 340,
-                  child: ClipRect(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      switchInCurve: Curves.easeOut,
-                      switchOutCurve: Curves.easeIn,
-                      transitionBuilder: (child, animation) => SlideTransition(
-                        position: Tween(
-                          begin: const Offset(1, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                      child: _selectedEvent == null
-                          ? const SizedBox.shrink()
-                          : _detailsPanel(_selectedEvent!),
-                    ),
-                  ),
+                onPressed: () => _showCreateEventDialog(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(tr('Dodaj zajęcia', 'Add class')),
+              )
+            else
+              IconButton.filled(
+                tooltip: tr('Dodaj zajęcia', 'Add class'),
+                style: const ButtonStyle(
+                  foregroundColor: WidgetStatePropertyAll(Colors.white),
                 ),
-              ],
-            ),
-          ),
+                onPressed: () => _showCreateEventDialog(context),
+                icon: const Icon(Icons.add_rounded),
+              ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _viewSwitch(bool isWeekView) {
-    final s = widget.appState.strings;
-    return SegmentedButton<bool>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(value: false, label: Text(s.dayView)),
-        ButtonSegment(value: true, label: Text(s.weekView)),
-      ],
-      selected: {isWeekView},
-      onSelectionChanged: (set) => setState(
-          () => _view = set.first ? _View.week : _View.day),
+  Widget _sidePanel(BuildContext context) {
+    return Container(
+      width: 264,
+      decoration: const BoxDecoration(
+        border: Border(right: BorderSide(color: AppColors.border)),
+      ),
+      // ListTile paints its ink on the nearest Material.
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: MiniMonth(selected: _selectedDate, onPick: _goTo),
+              ),
+              const Divider(height: 24),
+              ..._menuItems(context, isPhone: false),
+            ],
+          ),
+        ),
+      ),
     );
   }
+
+  /// The chosen view, below the bars.
+  Widget _calendar(
+    _View view, {
+    required bool isPhone,
+    required ValueChanged<ScheduleEvent> onTap,
+  }) {
+    if (view != _View.agenda) {
+      final isDay = view == _View.day;
+      final grid = _TimeGrid(
+        weekStart: _weekStart,
+        events: _filteredEvents,
+        isPhone: isPhone,
+        onlyDay: isDay ? _selectedDayIndex : null,
+        onSwipe: isDay ? _shiftDay : (by) => _shiftWeek(by * 7),
+        onSelectDay: (i) => setState(() {
+          _selectedDayIndex = i;
+          _view = _View.day;
+        }),
+        onTapEvent: onTap,
+      );
+      if (isPhone || !isDay) return grid;
+      return Column(
+        children: [
+          const SizedBox(height: 12),
+          _dayStrip(),
+          Expanded(child: grid),
+        ],
+      );
+    }
+
+    final agenda = PhoneAgenda(
+      weekStart: _weekStart,
+      selectedDayIndex: _selectedDayIndex,
+      events: _filteredEvents,
+      loading: _loading,
+      onSwipe: _shiftDay,
+      onNextWeek: () {
+        setState(() => _selectedDayIndex = 0);
+        _shiftWeek(7);
+      },
+      onTapEvent: onTap,
+    );
+    if (isPhone) return agenda;
+    // Long lines are hard to read on a wide screen.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            _dayStrip(),
+            Expanded(child: agenda),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dayStrip() => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: PhoneDayStrip(
+          weekStart: _weekStart,
+          selectedDayIndex: _selectedDayIndex,
+          events: _filteredEvents,
+          onSelectDay: (i) => setState(() => _selectedDayIndex = i),
+          onShiftWeek: (by) => _shiftWeek(by * 7),
+        ),
+      );
 
   Set<String> get _subgroups => {
         for (final g in _groups)
@@ -548,13 +600,7 @@ class _TimetablePageState extends State<TimetablePage> {
           if (view == _View.week)
             _phoneWeekBar()
           else
-            PhoneDayStrip(
-              weekStart: _weekStart,
-              selectedDayIndex: _selectedDayIndex,
-              events: _filteredEvents,
-              onSelectDay: (i) => setState(() => _selectedDayIndex = i),
-              onShiftWeek: (by) => _shiftWeek(by * 7),
-            ),
+            _dayStrip(),
           SizedBox(
             height: 2,
             child: _loading ? const LinearProgressIndicator() : null,
@@ -562,90 +608,70 @@ class _TimetablePageState extends State<TimetablePage> {
           Expanded(
             child: _groupsLoaded && _groups.isEmpty
                 ? _noCalendars(context)
-                : view == _View.agenda
-                    ? PhoneAgenda(
-                        weekStart: _weekStart,
-                        selectedDayIndex: _selectedDayIndex,
-                        events: _filteredEvents,
-                        loading: _loading,
-                        onSwipe: _shiftDay,
-                        onNextWeek: () {
-                          setState(() => _selectedDayIndex = 0);
-                          _shiftWeek(7);
-                        },
-                        onTapEvent: open,
-                      )
-                    : _WeekTimeGrid(
-                        weekStart: _weekStart,
-                        events: _filteredEvents,
-                        isPl: isPolish,
-                        isPhone: true,
-                        onlyDay: view == _View.day ? _selectedDayIndex : null,
-                        onSwipe: view == _View.day
-                            ? _shiftDay
-                            : (by) => _shiftWeek(by * 7),
-                        onSelectDay: (i) => setState(() {
-                          _selectedDayIndex = i;
-                          _view = _View.day;
-                        }),
-                        onTapEvent: open,
-                      ),
+                : _calendar(view, isPhone: true, onTap: open),
           ),
         ],
       ),
     );
   }
 
+  static const _views = [
+    (_View.agenda, Icons.view_agenda_outlined, 'Agenda', 'Agenda'),
+    (_View.day, Icons.calendar_view_day_outlined, 'Dzień', 'Day'),
+    (_View.week, Icons.calendar_view_week_outlined, 'Tydzień', 'Week'),
+  ];
+
+  /// The dot says that some classes are filtered out.
+  Widget _menuIcon() => Badge(
+        isLabelVisible: _visibleGroupIds.length < _groups.length ||
+            !const {'Wszystkie', 'All'}
+                .contains(widget.appState.selectedSubgroup),
+        smallSize: 8,
+        backgroundColor: AppColors.primary,
+        child: const Icon(Icons.menu_rounded),
+      );
+
+  /// The month on screen. Opens a date picker.
+  Widget _monthButton(BuildContext context) => Align(
+        alignment: Alignment.centerLeft,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _pickDate(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    monthTitle(_selectedDate),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_drop_down_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
   /// The month (opens a date picker), today, the view and the menu.
   Widget _phoneTopBar(BuildContext context, _View view) {
-    final selected = DateTime(_weekStart.year, _weekStart.month,
-        _weekStart.day + _selectedDayIndex);
-    final isFiltered = _visibleGroupIds.length < _groups.length ||
-        !const {'Wszystkie', 'All'}.contains(widget.appState.selectedSubgroup);
-    const views = [
-      (_View.agenda, Icons.view_agenda_outlined, 'Agenda', 'Agenda'),
-      (_View.day, Icons.calendar_view_day_outlined, 'Dzień', 'Day'),
-      (_View.week, Icons.calendar_view_week_outlined, 'Tydzień', 'Week'),
-    ];
-
     return SizedBox(
       height: 56,
       child: Row(
         children: [
           const SizedBox(width: 8),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => _pickDate(context, selected),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          monthTitle(selected),
-                          style: const TextStyle(
-                            fontSize: 22,
-                            height: 1.2,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_drop_down_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: _monthButton(context)),
           IconButton(
             tooltip: widget.appState.strings.today,
             icon: const Icon(Icons.today_rounded),
@@ -654,11 +680,11 @@ class _TimetablePageState extends State<TimetablePage> {
           PopupMenuButton<_View>(
             tooltip: tr('Zmień widok', 'Change view'),
             iconColor: AppColors.textSecondary,
-            icon: Icon(views.firstWhere((v) => v.$1 == view).$2),
+            icon: Icon(_views.firstWhere((v) => v.$1 == view).$2),
             initialValue: view,
             onSelected: (v) => setState(() => _view = v),
             itemBuilder: (_) => [
-              for (final (value, icon, pl, en) in views)
+              for (final (value, icon, pl, en) in _views)
                 PopupMenuItem(
                   value: value,
                   child: Row(
@@ -673,14 +699,8 @@ class _TimetablePageState extends State<TimetablePage> {
           ),
           IconButton(
             tooltip: tr('Kalendarze i opcje', 'Calendars and options'),
-            // The dot says that some classes are filtered out.
-            icon: Badge(
-              isLabelVisible: isFiltered,
-              smallSize: 8,
-              backgroundColor: AppColors.primary,
-              child: const Icon(Icons.menu_rounded),
-            ),
-            onPressed: () => _showPhoneMenu(context),
+            icon: _menuIcon(),
+            onPressed: () => _showMenuSheet(context),
           ),
           const SizedBox(width: 4),
         ],
@@ -715,25 +735,17 @@ class _TimetablePageState extends State<TimetablePage> {
     );
   }
 
-  Future<void> _pickDate(BuildContext context, DateTime current) async {
+  Future<void> _pickDate(BuildContext context) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: current,
+      initialDate: _selectedDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _weekStart =
-          DateTime(picked.year, picked.month, picked.day - picked.weekday + 1);
-      _selectedDayIndex = picked.weekday - 1;
-    });
-    _loadData();
+    if (picked != null && mounted) _goTo(picked);
   }
 
-  /// Everything that is not needed every day: which calendars are shown, the
-  /// subgroup, managing calendars, the language and signing out.
-  Future<void> _showPhoneMenu(BuildContext context) async {
+  Future<void> _showMenuSheet(BuildContext context) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -748,129 +760,162 @@ class _TimetablePageState extends State<TimetablePage> {
         maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final allVisible = _visibleGroupIds.length == _groups.length;
-
-          Widget heading(String text) => Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: Text(
-                  text,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              );
-
-          Widget action(IconData icon, String label, VoidCallback onTap) =>
-              ListTile(
-                visualDensity: VisualDensity.compact,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                leading: Icon(icon, color: AppColors.textSecondary),
-                title: Text(label),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  onTap();
-                },
-              );
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_groups.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: heading(tr('Kalendarze', 'Calendars')),
-                      ),
-                      if (_groups.length > 1)
-                        TextButton(
-                          onPressed: () => setSheetState(() {
-                            _setVisible(allVisible
-                                ? {}
-                                : {for (final g in _groups) g.id});
-                          }),
-                          child: Text(allVisible
-                              ? tr('Odznacz wszystkie', 'Deselect all')
-                              : tr('Zaznacz wszystkie', 'Select all')),
-                        ),
-                      const SizedBox(width: 8),
-                    ],
-                  ),
-                  for (final g in _groups)
-                    CheckboxListTile(
-                      visualDensity: VisualDensity.compact,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 20),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: _visibleGroupIds.contains(g.id),
-                      title: Text(g.name),
-                      subtitle:
-                          g.university.isNotEmpty ? Text(g.university) : null,
-                      onChanged: (checked) => setSheetState(() {
-                        _setVisible(checked == true
-                            ? {..._visibleGroupIds, g.id}
-                            : ({..._visibleGroupIds}..remove(g.id)));
-                      }),
-                    ),
-                ],
-                if (_subgroups.length > 1) ...[
-                  heading(tr('Podgrupa', 'Subgroup')),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Wrap(
-                      children: _subgroupChips(() => setSheetState(() {})),
-                    ),
-                  ),
-                ],
-                if (_groups.isNotEmpty) const Divider(height: 24),
-                action(
-                  Icons.add_rounded,
-                  tr('Utwórz kalendarz', 'Create calendar'),
-                  () => _showCreateScheduleDialog(context),
-                ),
-                action(
-                  Icons.group_add_outlined,
-                  tr('Dołącz kodem zaproszenia', 'Join with invite code'),
-                  () => _showJoinByInviteCodeDialog(context),
-                ),
-                if (_groups.any((g) => g.isCreator))
-                  action(
-                    Icons.vpn_key_outlined,
-                    tr('Kody zaproszenia', 'Invite codes'),
-                    () => _showInviteCodeDialog(context),
-                  ),
-                if (_groups.isNotEmpty)
-                  action(
-                    Icons.event_busy_outlined,
-                    tr('Opuść kalendarz', 'Leave calendar'),
-                    () => _leaveCalendar(context),
-                  ),
-                const Divider(height: 24),
-                ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
-                  leading: const Icon(
-                    Icons.language_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                  title: Text(tr('Język', 'Language')),
-                  trailing: const LanguageButton(),
-                ),
-                if (widget.onSignOut != null)
-                  action(
-                    Icons.logout_rounded,
-                    tr('Wyloguj się', 'Sign out'),
-                    widget.onSignOut!,
-                  ),
-              ],
+        builder: (ctx, setSheetState) => SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _menuItems(
+              context,
+              isPhone: ChrononBreakpoints.isCompact(context),
+              onChanged: () => setSheetState(() {}),
+              onClose: () => Navigator.of(ctx).pop(),
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
+  }
+
+  /// Everything that is not needed every day: which calendars are shown, the
+  /// subgroup and managing calendars. Phones also get the links that wider
+  /// screens have in the navigation. Used by the sheet and the side panel.
+  List<Widget> _menuItems(
+    BuildContext context, {
+    required bool isPhone,
+    VoidCallback? onChanged,
+    VoidCallback? onClose,
+  }) {
+    final allVisible = _visibleGroupIds.length == _groups.length;
+    void show(Set<String> ids) {
+      _setVisible(ids);
+      onChanged?.call();
+    }
+
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        );
+
+    Widget action(IconData icon, String label, VoidCallback onTap) =>
+        ListTile(
+          visualDensity: VisualDensity.compact,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          leading: Icon(icon, color: AppColors.textSecondary),
+          title: Text(label),
+          onTap: () {
+            onClose?.call();
+            onTap();
+          },
+        );
+
+    return [
+      if (_groups.isNotEmpty) ...[
+        Row(
+          children: [
+            heading(tr('Kalendarze', 'Calendars')),
+            if (_groups.length > 1)
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => show(allVisible
+                        ? {}
+                        : {for (final g in _groups) g.id}),
+                    child: Text(
+                      allVisible
+                          ? tr('Ukryj wszystkie', 'Hide all')
+                          : tr('Pokaż wszystkie', 'Show all'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        for (final g in _groups)
+          CheckboxListTile(
+            visualDensity: VisualDensity.compact,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 20),
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _visibleGroupIds.contains(g.id),
+            title: Text(g.name),
+            subtitle:
+                g.university.isNotEmpty ? Text(g.university) : null,
+            onChanged: (checked) => show(checked == true
+                ? {..._visibleGroupIds, g.id}
+                : ({..._visibleGroupIds}..remove(g.id))),
+          ),
+      ],
+      if (_subgroups.length > 1) ...[
+        heading(tr('Podgrupa', 'Subgroup')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Wrap(
+            runSpacing: 4,
+            children: _subgroupChips(onChanged),
+          ),
+        ),
+      ],
+      if (_groups.isNotEmpty) const Divider(height: 24),
+      action(
+        Icons.add_rounded,
+        tr('Utwórz kalendarz', 'Create calendar'),
+        () => _showCreateScheduleDialog(context),
+      ),
+      action(
+        Icons.group_add_outlined,
+        tr('Dołącz kodem zaproszenia', 'Join with invite code'),
+        () => _showJoinByInviteCodeDialog(context),
+      ),
+      if (_groups.any((g) => g.isCreator))
+        action(
+          Icons.vpn_key_outlined,
+          tr('Kody zaproszenia', 'Invite codes'),
+          () => _showInviteCodeDialog(context),
+        ),
+      if (_groups.isNotEmpty)
+        action(
+          Icons.event_busy_outlined,
+          tr('Opuść kalendarz', 'Leave calendar'),
+          () => _leaveCalendar(context),
+        ),
+      if (isPhone) ...[
+        const Divider(height: 24),
+        action(
+          Icons.forum_outlined,
+          tr('Discord testerów', 'Testers’ Discord'),
+          () => ChrononLinks.open(
+            ChrononConfig.discordUrl,
+            newTab: true,
+          ),
+        ),
+        ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+          leading: const Icon(
+            Icons.language_rounded,
+            color: AppColors.textSecondary,
+          ),
+          title: Text(tr('Język', 'Language')),
+          trailing: const LanguageButton(),
+        ),
+        if (widget.onSignOut != null)
+          action(
+            Icons.logout_rounded,
+            tr('Wyloguj się', 'Sign out'),
+            widget.onSignOut!,
+          ),
+      ],
+    ];
   }
 
   void _setVisible(Set<String> ids) {
@@ -983,26 +1028,6 @@ class _TimetablePageState extends State<TimetablePage> {
           ),
         ],
       ),
-    );
-  }
-
-  /// A labelled button on wide screens, an icon button on phones.
-  Widget _calendarButton(
-    BuildContext context,
-    IconData icon,
-    String label,
-    VoidCallback onPressed,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 8),
-      child: MediaQuery.sizeOf(context).width < 900
-          ? IconButton.outlined(
-              tooltip: label, onPressed: onPressed, icon: Icon(icon, size: 18))
-          : OutlinedButton.icon(
-              onPressed: onPressed,
-              icon: Icon(icon, size: 18),
-              label: Text(label),
-            ),
     );
   }
 
@@ -1125,71 +1150,6 @@ class _TimetablePageState extends State<TimetablePage> {
         ],
       ),
     );
-  }
-
-  Future<void> _showVisibleCalendarsDialog(BuildContext context) async {
-    final tempSelected = Set<String>.from(_visibleGroupIds);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(tr('Widoczne kalendarze', 'Visible calendars')),
-          content: SizedBox(
-            width: 340,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final g in _groups)
-                    CheckboxListTile(
-                      value: tempSelected.contains(g.id),
-                      title: Text(g.name),
-                      subtitle:
-                          g.university.isNotEmpty ? Text(g.university) : null,
-                      onChanged: (checked) {
-                        setDialogState(() {
-                          if (checked == true) {
-                            tempSelected.add(g.id);
-                          } else {
-                            tempSelected.remove(g.id);
-                          }
-                        });
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => setDialogState(() {
-                if (tempSelected.length == _groups.length) {
-                  tempSelected.clear();
-                } else {
-                  tempSelected
-                    ..clear()
-                    ..addAll(_groups.map((g) => g.id));
-                }
-              }),
-              child: Text(
-                tempSelected.length == _groups.length
-                    ? tr('Odznacz wszystkie', 'Deselect all')
-                    : tr('Zaznacz wszystkie', 'Select all'),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(tr('Anuluj', 'Cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(tr('Zapisz', 'Save')),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed == true && mounted) _setVisible(tempSelected);
   }
 
   Future<void> _showCreateScheduleDialog(BuildContext context) async {
@@ -1584,149 +1544,6 @@ class _TimetablePageState extends State<TimetablePage> {
   }
 }
 
-class _DayListView extends StatelessWidget {
-  const _DayListView({
-    required this.weekStart,
-    required this.selectedDayIndex,
-    required this.events,
-    required this.isPl,
-    required this.emptyLabel,
-    required this.onSelectDay,
-    required this.onSwipe,
-    required this.onTapEvent,
-  });
-
-  final DateTime weekStart;
-  final int selectedDayIndex;
-  final List<ScheduleEvent> events;
-  final bool isPl;
-  final String emptyLabel;
-  final ValueChanged<int> onSelectDay;
-
-  /// 1 for the next day, -1 for the previous one.
-  final ValueChanged<int> onSwipe;
-  final ValueChanged<ScheduleEvent> onTapEvent;
-
-  @override
-  Widget build(BuildContext context) {
-    final labels = shortDays;
-    final now = DateTime.now();
-
-    final targetDate = weekStart.add(Duration(days: selectedDayIndex));
-    final dayEvents = events
-        .where(
-          (e) =>
-              e.start.year == targetDate.year &&
-              e.start.month == targetDate.month &&
-              e.start.day == targetDate.day,
-        )
-        .toList()
-      ..sort((a, b) => a.start.compareTo(b.start));
-
-    return SwipeArea(
-      onSwipe: onSwipe,
-      child: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(7, (i) {
-              final d = weekStart.add(Duration(days: i));
-              final selected = i == selectedDayIndex;
-              final isToday = DateUtils.isSameDay(d, now);
-              final hasClasses =
-                  events.any((e) => DateUtils.isSameDay(e.start, d));
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: InkWell(
-                    onTap: () => onSelectDay(i),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : AppColors.card,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color:
-                              selected || isToday
-                                  ? AppColors.primary
-                                  : AppColors.border,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            labels[i],
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.3,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                          Text(
-                            '${d.day}',
-                            style: AppTheme.tabularTime.copyWith(
-                              fontSize: 16,
-                              height: 1.3,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          // A dot under days that have classes.
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: !hasClasses
-                                  ? Colors.transparent
-                                  : selected
-                                      ? Colors.white
-                                      : AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-        Expanded(
-          child: dayEvents.isEmpty
-              ? Center(
-                  child: Text(
-                    emptyLabel,
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                )
-              : ListView.separated(
-                  padding:
-                      const EdgeInsets.fromLTRB(12, 4, 12, fabClearance),
-                  itemCount: dayEvents.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => _ClassCard(
-                    event: dayEvents[index],
-                    isPl: isPl,
-                    onTap: () => onTapEvent(dayEvents[index]),
-                  ),
-                ),
-        ),
-      ],
-      ),
-    );
-  }
-}
-
 typedef _PlacedEvent = ({ScheduleEvent event, int lane, int lanes});
 
 /// Puts classes that overlap next to each other instead of on top.
@@ -1759,11 +1576,10 @@ List<_PlacedEvent> _sideBySide(List<ScheduleEvent> events) {
   return placed;
 }
 
-class _WeekTimeGrid extends StatefulWidget {
-  const _WeekTimeGrid({
+class _TimeGrid extends StatefulWidget {
+  const _TimeGrid({
     required this.weekStart,
     required this.events,
-    required this.isPl,
     required this.isPhone,
     this.onlyDay,
     required this.onSwipe,
@@ -1773,7 +1589,6 @@ class _WeekTimeGrid extends StatefulWidget {
 
   final DateTime weekStart;
   final List<ScheduleEvent> events;
-  final bool isPl;
   final bool isPhone;
 
   /// Shows a single day (0 = Mon) without the header.
@@ -1782,19 +1597,35 @@ class _WeekTimeGrid extends StatefulWidget {
   /// 1 for the next week, -1 for the previous one.
   final ValueChanged<int> onSwipe;
 
-  /// A tapped day header on phones.
+  /// A tapped day header.
   final ValueChanged<int> onSelectDay;
   final ValueChanged<ScheduleEvent> onTapEvent;
 
   @override
-  State<_WeekTimeGrid> createState() => _WeekTimeGridState();
+  State<_TimeGrid> createState() => _TimeGridState();
 }
 
-class _WeekTimeGridState extends State<_WeekTimeGrid> {
-  double get _hourHeight => widget.isPhone ? 64 : 96;
-  double get _axisWidth => widget.isPhone ? 42 : 80;
+class _TimeGridState extends State<_TimeGrid> {
+  static const double _hourHeight = 64;
+  double get _axisWidth => widget.isPhone ? 42 : 64;
 
-  Widget _phoneDayHeader(int index, DateTime date) {
+  /// Moves the line that marks the current time.
+  late final Timer _clockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _clockTimer =
+        Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _clockTimer.cancel();
+    super.dispose();
+  }
+
+  Widget _dayHeader(int index, DateTime date) {
     final isToday = DateUtils.isSameDay(date, DateTime.now());
     return InkWell(
       onTap: () => widget.onSelectDay(index),
@@ -1811,8 +1642,8 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
           ),
           const SizedBox(height: 2),
           Container(
-            width: 28,
-            height: 28,
+            width: widget.isPhone ? 28 : 36,
+            height: widget.isPhone ? 28 : 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -1821,7 +1652,7 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
             child: Text(
               '${date.day}',
               style: AppTheme.tabularTime.copyWith(
-                fontSize: 15,
+                fontSize: widget.isPhone ? 15 : 20,
                 height: 1.2,
                 color: isToday ? Colors.white : AppColors.textPrimary,
               ),
@@ -1843,8 +1674,6 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final names = longDays;
-
     final start = widget.weekStart;
     DateTime date(int i) => DateTime(start.year, start.month, start.day + i);
     List<ScheduleEvent> on(int i) => widget.events
@@ -1868,49 +1697,21 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
     }
     if (last > 24) last = 24;
 
-    final grid = Container(
-      margin: widget.isPhone
-          ? EdgeInsets.zero
-          : const EdgeInsets.fromLTRB(32, 16, 32, 0),
-      clipBehavior: widget.isPhone ? Clip.none : Clip.antiAlias,
-      decoration: widget.isPhone ? null : _box(),
-      child: Column(
+    final now = DateTime.now();
+    final nowTop = (now.hour - first + now.minute / 60) * _hourHeight;
+
+    final grid = Column(
         children: [
           if (widget.onlyDay == null) Container(
-            height: widget.isPhone ? 60 : 80,
-            decoration: BoxDecoration(
-              color: widget.isPhone ? null : AppColors.canvasAlt,
-              border: const Border(bottom: BorderSide(color: AppColors.border)),
+            height: widget.isPhone ? 60 : 76,
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.border)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(width: _axisWidth),
-                for (final i in days)
-                  _cell(
-                    widget.isPhone ? _phoneDayHeader(i, date(i)) : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          names[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${date(i).day}.${date(i).month.toString().padLeft(2, '0')}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                for (final i in days) _cell(_dayHeader(i, date(i))),
               ],
             ),
           ),
@@ -1932,7 +1733,7 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
                             Positioned(
                               top: (h - first) * _hourHeight,
                               left: 0,
-                              right: widget.isPhone ? 6 : 16,
+                              right: widget.isPhone ? 6 : 12,
                               child: Text(
                                 '${h.toString().padLeft(2, '0')}:00',
                                 textAlign: TextAlign.right,
@@ -1948,7 +1749,7 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
                     for (final i in days)
                       _cell(
                         LayoutBuilder(builder: (context, box) {
-                          final gap = widget.isPhone ? 1.0 : 4.0;
+                          final gap = widget.isPhone ? 1.0 : 2.0;
                           return Stack(
                           children: [
                             for (var h = first + 1; h < last; h++)
@@ -1969,18 +1770,29 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
                                 height: ev.end.difference(ev.start).inMinutes /
                                     60 *
                                     _hourHeight,
-                                child: widget.isPhone
-                                    ? _PhoneBlock(
-                                        event: ev,
-                                        wide: widget.onlyDay != null,
-                                        onTap: () => widget.onTapEvent(ev),
-                                      )
-                                    : _ClassCard(
-                                        event: ev,
-                                        isPl: widget.isPl,
-                                        compact: true,
-                                        onTap: () => widget.onTapEvent(ev),
-                                      ),
+                                child: _EventBlock(
+                                  event: ev,
+                                  titleSize: widget.onlyDay != null
+                                      ? 16
+                                      : widget.isPhone
+                                          ? 11
+                                          : 14,
+                                  onTap: () => widget.onTapEvent(ev),
+                                ),
+                              ),
+                            if (DateUtils.isSameDay(date(i), now) &&
+                                now.hour >= first &&
+                                now.hour < last)
+                              Positioned(
+                                top: nowTop - 1,
+                                left: 0,
+                                right: 0,
+                                child: const IgnorePointer(
+                                  child: SizedBox(
+                                    height: 2,
+                                    child: ColoredBox(color: AppColors.danger),
+                                  ),
+                                ),
                               ),
                           ],
                           );
@@ -1992,7 +1804,6 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
             ),
           ),
         ],
-      ),
     );
     return widget.isPhone
         ? SwipeArea(onSwipe: widget.onSwipe, child: grid)
@@ -2000,23 +1811,29 @@ class _WeekTimeGridState extends State<_WeekTimeGrid> {
   }
 }
 
-/// A class in the phone grids: in a week only the title and room fit. The colour
-/// tells the type; a tap opens the details.
-class _PhoneBlock extends StatelessWidget {
-  const _PhoneBlock({
+/// A class in the grid. The colour tells the type; a tap opens the details.
+class _EventBlock extends StatelessWidget {
+  const _EventBlock({
     required this.event,
+    required this.titleSize,
     required this.onTap,
-    this.wide = false,
   });
 
   final ScheduleEvent event;
 
-  /// The only day on screen, so the text can be bigger.
-  final bool wide;
+  final double titleSize;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    // The narrow columns of a phone week fit only the title and room.
+    final small = titleSize < 12;
+    final detail = TextStyle(
+      fontSize: small ? titleSize : titleSize - 2,
+      height: 1.25,
+      color: AppColors.textPrimary.withValues(alpha: 0.75),
+    );
+    String hm(DateTime d) => _clock(TimeOfDay.fromDateTime(d));
     final color = classTypeColor(event.type);
     final outline = eventColor(event.colorId);
     final isCancelled = event.changeStatus == ClassChangeStatus.cancelled;
@@ -2026,9 +1843,9 @@ class _PhoneBlock extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: wide
-            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
-            : const EdgeInsets.all(4),
+        padding: small
+            ? const EdgeInsets.all(4)
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           // Opaque, so the hour lines don't show through.
           color: Color.alphaBlend(
@@ -2047,10 +1864,10 @@ class _PhoneBlock extends StatelessWidget {
             children: [
               Text(
                 event.title,
-                maxLines: wide ? 2 : 4,
+                maxLines: small ? 4 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: wide ? 16 : 11,
+                  fontSize: titleSize,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                   color: isCancelled
@@ -2059,155 +1876,24 @@ class _PhoneBlock extends StatelessWidget {
                   decoration: isCancelled ? TextDecoration.lineThrough : null,
                 ),
               ),
-              if (event.room.isNotEmpty) ...[
-                const SizedBox(height: 2),
+              const SizedBox(height: 2),
+              if (!small)
+                Text(
+                  '${hm(event.start)}–${hm(event.end)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: detail,
+                ),
+              if (event.room.isNotEmpty)
                 Text(
                   event.room,
-                  maxLines: 2,
+                  maxLines: small ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: wide ? 14 : 11,
-                    height: 1.2,
-                    color: isRoomChanged
-                        ? AppColors.warning
-                        : AppColors.textPrimary.withValues(alpha: 0.75),
-                  ),
+                  style: isRoomChanged
+                      ? detail.copyWith(color: AppColors.warning)
+                      : detail,
                 ),
-              ],
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ClassCard extends StatelessWidget {
-  const _ClassCard({
-    required this.event,
-    required this.isPl,
-    required this.onTap,
-    this.compact = false,
-  });
-
-  final ScheduleEvent event;
-  final bool isPl;
-  final VoidCallback onTap;
-  final bool compact;
-
-  String _fmt(DateTime dt) =>
-      '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-
-  @override
-  Widget build(BuildContext context) {
-    final pillColor = classTypeColor(event.type);
-    final isCancelled = event.changeStatus == ClassChangeStatus.cancelled;
-    final isRoomChanged = event.changeStatus == ClassChangeStatus.roomChanged;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: EdgeInsets.all(compact ? 8 : 14),
-        decoration: BoxDecoration(
-          color: AppColors.cardRaised,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: eventColor(event.colorId) ?? AppColors.border,
-            width: eventColor(event.colorId) == null ? 1 : 2,
-          ),
-        ),
-        // Clips instead of overflowing on very short classes.
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${_fmt(event.start)}–${_fmt(event.end)}',
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.tabularTime.copyWith(
-                fontSize: compact ? 12 : 14,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              event.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: compact ? 14 : 17,
-                color: isCancelled
-                    ? AppColors.textSecondary
-                    : AppColors.textPrimary,
-                decoration: isCancelled ? TextDecoration.lineThrough : null,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: pillColor.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Text(
-                      switch (event.type) {
-                        ClassType.lecture => isPl ? 'Wykład' : 'Lecture',
-                        ClassType.lab => [
-                            isPl ? 'Laboratorium' : 'Lab',
-                            if (event.subgroup.startsWith('Lab')) event.subgroup,
-                          ].join(' — '),
-                        ClassType.exercise => isPl ? 'Ćwiczenia' : 'Exercises',
-                        ClassType.project => isPl ? 'Projekt' : 'Project',
-                      },
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: pillColor,
-                      ),
-                    ),
-                  ),
-            const SizedBox(height: 2),
-            Text(
-              [event.room, event.building]
-                  .where((v) => v.isNotEmpty)
-                  .join(', '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: compact ? 12 : 14,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            if (isRoomChanged || isCancelled) ...[
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: (isCancelled ? AppColors.danger : AppColors.warning)
-                      .withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isCancelled
-                      ? (isPl ? 'ODWOŁANE' : 'CANCELLED')
-                      : (isPl ? 'ZMIANA SALI' : 'ROOM CHANGED'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isCancelled ? AppColors.danger : AppColors.warning,
-                  ),
-                ),
-              ),
-            ],
-          ],
           ),
         ),
       ),
